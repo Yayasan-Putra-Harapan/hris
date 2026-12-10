@@ -30,6 +30,11 @@ interface BiodataProps {
         sertifikasi_berlaku_count: number;
         kandidat_aktif: boolean;
     };
+    jabatanAktif: Array<{
+        id: number;
+        nama: string;
+        tanggal_efektif: string | null;
+    }>;
     guruMapelList: Array<{
         id: number;
         mapel_nama: string;
@@ -86,6 +91,7 @@ export default function PegawaiBiodata({
     pegawai,
     master,
     metrics,
+    jabatanAktif,
     guruMapelList,
     kontrakSkList,
     riwayatJabatanList,
@@ -300,6 +306,19 @@ export default function PegawaiBiodata({
                                 <td className="w-4 py-1.5">:</td>
                                 <td className="py-1.5">
                                     {pegawai.jenjang.nama} ({pegawai.jenjang.kode})
+                                </td>
+                            </tr>
+                            <tr className="border-b border-slate-100">
+                                <td className="py-1.5 font-medium text-slate-600">Jabatan Struktural Aktif</td>
+                                <td className="py-1.5">:</td>
+                                <td className="py-1.5 font-medium">
+                                    {jabatanAktif.length > 0
+                                        ? jabatanAktif
+                                              .map((j) =>
+                                                  j.tanggal_efektif ? `${j.nama} (sejak ${j.tanggal_efektif})` : j.nama
+                                              )
+                                              .join(', ')
+                                        : '-'}
                                 </td>
                             </tr>
                             <tr className="border-b border-slate-100">

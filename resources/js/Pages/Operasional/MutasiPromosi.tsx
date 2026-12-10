@@ -26,6 +26,8 @@ interface PegawaiOption {
     nama: string;
     jenjang_kode: string;
     is_nonaktif: boolean;
+    jabatan_aktif_id?: number | null;
+    jabatan_aktif_nama?: string | null;
 }
 
 interface MutasiRow {
@@ -77,10 +79,11 @@ export default function OperasionalMutasiPromosi({
     const [archiving, setArchiving] = useState<MutasiRow | null>(null);
 
     const activePegawai = pegawaiOptions.filter((p) => !p.is_nonaktif);
+    const firstPegawai = activePegawai[0] ?? null;
     const form = useForm({
-        pegawai_id: activePegawai[0] ? String(activePegawai[0].id) : '',
+        pegawai_id: firstPegawai ? String(firstPegawai.id) : '',
         jenis_perubahan: 'promosi',
-        jabatan_lama_id: '',
+        jabatan_lama_id: firstPegawai?.jabatan_aktif_id ? String(firstPegawai.jabatan_aktif_id) : '',
         jabatan_baru_id: '',
         unit_lama: '',
         unit_baru: '',
@@ -88,6 +91,7 @@ export default function OperasionalMutasiPromosi({
         tanggal_selesai: '',
         sk_id: '',
         keterangan: '',
+        akhiri_jabatan_lama: true,
     });
 
     const skOptions = form.data.pegawai_id ? skByPegawai[Number(form.data.pegawai_id)] ?? [] : [];
@@ -297,14 +301,23 @@ export default function OperasionalMutasiPromosi({
                                 <Label>Pegawai *</Label>
                                 <NativeSelect
                                     value={form.data.pegawai_id}
-                                    onChange={(e) =>
-                                        form.setData({ ...form.data, pegawai_id: e.target.value, sk_id: '' })
-                                    }
+                                    onChange={(e) => {
+                                        const picked = activePegawai.find((p) => String(p.id) === e.target.value);
+                                        form.setData({
+                                            ...form.data,
+                                            pegawai_id: e.target.value,
+                                            jabatan_lama_id: picked?.jabatan_aktif_id
+                                                ? String(picked.jabatan_aktif_id)
+                                                : '',
+                                            sk_id: '',
+                                        });
+                                    }}
                                     required
                                 >
                                     {activePegawai.map((p) => (
                                         <option key={p.id} value={p.id}>
                                             [{p.jenjang_kode}] {p.nama}
+                                            {p.jabatan_aktif_nama ? ` — ${p.jabatan_aktif_nama}` : ''}
                                         </option>
                                     ))}
                                 </NativeSelect>
@@ -402,6 +415,18 @@ export default function OperasionalMutasiPromosi({
                                     onChange={(e) => form.setData('keterangan', e.target.value)}
                                 />
                             </div>
+                            <label className="flex cursor-pointer items-start gap-2 rounded-md border bg-muted/40 p-2.5 text-xs sm:col-span-2">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 h-4 w-4 rounded border-input"
+                                    checked={form.data.akhiri_jabatan_lama}
+                                    onChange={(e) => form.setData('akhiri_jabatan_lama', e.target.checked)}
+                                />
+                                <span>
+                                    Akhiri masa jabatan struktural aktif sebelumnya secara otomatis (hapus centang bila
+                                    pegawai merangkap jabatan).
+                                </span>
+                            </label>
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setOpenCreate(false)}>

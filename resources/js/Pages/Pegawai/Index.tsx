@@ -51,6 +51,11 @@ interface PegawaiRow {
         days_remaining: number;
         tanggal_berakhir: string | null;
     } | null;
+    jabatan_aktif?: Array<{
+        id: number;
+        nama: string;
+        tanggal_efektif: string | null;
+    }>;
     jenjang: JenjangOption;
     master: {
         nama: string;
@@ -69,6 +74,7 @@ interface PegawaiIndexProps {
     pegawaiList: PegawaiRow[];
     jenjangList: JenjangOption[];
     mapelOptions: string[];
+    jabatanOptions: Array<{ id: number; label: string }>;
     pendidikanOptions: string[];
     availableMasterEmployees: MasterOption[];
     filters: {
@@ -77,6 +83,7 @@ interface PegawaiIndexProps {
         status: string;
         kategori: string;
         mapel: string;
+        jabatan_id: string;
         keaktifan: string;
         arsip: boolean;
     };
@@ -104,6 +111,7 @@ export default function PegawaiIndex({
     pegawaiList,
     jenjangList,
     mapelOptions,
+    jabatanOptions,
     pendidikanOptions,
     availableMasterEmployees,
     filters,
@@ -115,6 +123,7 @@ export default function PegawaiIndex({
     const [status, setStatus] = useState(filters.status);
     const [kategori, setKategori] = useState(filters.kategori);
     const [mapel, setMapel] = useState(filters.mapel);
+    const [jabatanId, setJabatanId] = useState(filters.jabatan_id || '');
     const [openCreateDialog, setOpenCreateDialog] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
@@ -156,6 +165,7 @@ export default function PegawaiIndex({
             status: string;
             kategori: string;
             mapel: string;
+            jabatan_id: string;
             arsip: boolean;
         }> = {}
     ) => {
@@ -167,6 +177,7 @@ export default function PegawaiIndex({
                 status: overrides.status ?? status,
                 kategori: overrides.kategori ?? kategori,
                 mapel: overrides.mapel ?? mapel,
+                jabatan_id: overrides.jabatan_id ?? jabatanId,
                 arsip: (overrides.arsip ?? filters.arsip) ? 1 : 0,
             },
             { preserveState: true, replace: true }
@@ -834,7 +845,7 @@ export default function PegawaiIndex({
                     <form onSubmit={handleSearch} className="grid gap-3 md:grid-cols-12">
                         <div className="md:col-span-3">
                             <Input
-                                placeholder="Cari nama, NIP, mapel, atau ID..."
+                                placeholder="Cari nama, NIP, jabatan, mapel..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                             />
@@ -855,6 +866,24 @@ export default function PegawaiIndex({
                         </div>
                         <div className="md:col-span-2">
                             <NativeSelect
+                                value={jabatanId}
+                                onChange={(e) => {
+                                    setJabatanId(e.target.value);
+                                    applyFilter({ jabatan_id: e.target.value });
+                                }}
+                            >
+                                <option value="">Semua Jabatan</option>
+                                <option value="ada">Menjabat Struktural</option>
+                                <option value="tanpa">Tanpa Jabatan Struktural</option>
+                                {jabatanOptions.map((j) => (
+                                    <option key={j.id} value={j.id}>
+                                        {j.label}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </div>
+                        <div className="md:col-span-2">
+                            <NativeSelect
                                 value={mapel}
                                 onChange={(e) => {
                                     setMapel(e.target.value);
@@ -869,7 +898,7 @@ export default function PegawaiIndex({
                                 ))}
                             </NativeSelect>
                         </div>
-                        <div className="md:col-span-2">
+                        <div className="md:col-span-1">
                             <NativeSelect
                                 value={status}
                                 onChange={(e) => {
@@ -877,14 +906,14 @@ export default function PegawaiIndex({
                                     applyFilter({ status: e.target.value });
                                 }}
                             >
-                                <option value="">Semua Status</option>
+                                <option value="">Status</option>
                                 <option value="tetap">Tetap</option>
                                 <option value="kontrak">Kontrak</option>
                                 <option value="honorer">Honorer</option>
                             </NativeSelect>
                         </div>
                         {jenjangList.length > 1 && (
-                            <div className="md:col-span-2">
+                            <div className="md:col-span-1">
                                 <NativeSelect
                                     value={jenjangId}
                                     onChange={(e) => {
@@ -892,7 +921,7 @@ export default function PegawaiIndex({
                                         applyFilter({ jenjang_id: e.target.value });
                                     }}
                                 >
-                                    <option value="">Semua Jenjang</option>
+                                    <option value="">Jenjang</option>
                                     {jenjangList.map((j) => (
                                         <option key={j.id} value={j.id}>
                                             {j.kode}
@@ -965,6 +994,19 @@ export default function PegawaiIndex({
                                                                 .map((r) => r.replaceAll('_', ' '))
                                                                 .join(', ')}
                                                         </div>
+                                                        {item.jabatan_aktif && item.jabatan_aktif.length > 0 && (
+                                                            <div className="flex flex-wrap gap-1 pt-0.5">
+                                                                {item.jabatan_aktif.map((jab) => (
+                                                                    <Badge
+                                                                        key={jab.id}
+                                                                        variant="outline"
+                                                                        className="border-sky-300 bg-sky-50 text-[10px] text-sky-900"
+                                                                    >
+                                                                        {jab.nama}
+                                                                    </Badge>
+                                                                ))}
+                                                            </div>
+                                                        )}
                                                         {item.master.mapel_diampu &&
                                                             item.master.mapel_diampu.length > 0 && (
                                                                 <div className="flex flex-wrap gap-1 pt-0.5">

@@ -5,6 +5,7 @@ import {
     ArrowUpDown,
     Award,
     BookOpen,
+    Briefcase,
     Calculator,
     CheckCircle2,
     Database,
@@ -62,6 +63,7 @@ export default function AppLayout({ title, description, children }: AppLayoutPro
             items: [
                 { href: '/pelamar', label: 'Pelamar', icon: FileUser, show: true },
                 { href: '/pegawai', label: 'Pegawai', icon: Users, show: true },
+                { href: '/jabatan', label: 'Jabatan Struktural', icon: Briefcase, show: true },
                 { href: '/plotting-guru', label: 'Plotting Guru', icon: BookOpen, show: true },
             ],
         },

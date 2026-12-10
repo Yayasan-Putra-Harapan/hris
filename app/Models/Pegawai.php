@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 
 /**
  * Data operasional pegawai pada subsistem HRIS (PRD 8.2).
@@ -125,5 +127,45 @@ class Pegawai extends Model
     public function isNonaktif(): bool
     {
         return $this->diarsipkan_pada !== null || $this->pengakhiranKerja()->exists();
+    }
+
+    /**
+     * Daftar riwayat jabatan struktural yang sedang aktif dijabat pegawai pada tanggal acuan.
+     *
+     * @return Collection<int, RiwayatJabatan>
+     */
+    public function activeJabatanList(?Carbon $referenceDate = null): Collection
+    {
+        $today = ($referenceDate ?? now())->copy()->startOfDay();
+
+        $records = $this->relationLoaded('riwayatJabatan')
+            ? $this->riwayatJabatan
+            : $this->riwayatJabatan()->aktif()->with('jabatanBaru.jenjang')->get();
+
+        return $records
+            ->filter(function (RiwayatJabatan $rj) use ($today): bool {
+                if ($rj->diarsipkan_pada !== null || $rj->jabatan_baru_id === null) {
+                    return false;
+                }
+                if ($rj->tanggal_efektif !== null && $rj->tanggal_efektif->copy()->startOfDay()->gt($today)) {
+                    return false;
+                }
+
+                return $rj->tanggal_selesai === null
+                    || $rj->tanggal_selesai->copy()->startOfDay()->gte($today);
+            })
+            ->sortByDesc(fn (RiwayatJabatan $rj): array => [
+                $rj->tanggal_efektif?->format('Y-m-d') ?? '0000-00-00',
+                $rj->id,
+            ])
+            ->values();
+    }
+
+    /**
+     * Jabatan struktural aktif utama (terbaru) yang sedang diemban pegawai.
+     */
+    public function currentJabatan(?Carbon $referenceDate = null): ?RiwayatJabatan
+    {
+        return $this->activeJabatanList($referenceDate)->first();
     }
 }

@@ -85,6 +85,12 @@ interface PegawaiShowProps {
         jumlah_riwayat_jabatan: number;
         kandidat_aktif: boolean;
     };
+    jabatanAktif: Array<{
+        id: number;
+        nama: string;
+        jenjang_kode: string;
+        tanggal_efektif: string | null;
+    }>;
     kontrakSkList: KontrakSkItem[];
     riwayatJabatanList: RiwayatJabatanItem[];
     pelanggaranList: PelanggaranItem[];
@@ -112,6 +118,7 @@ export default function PegawaiShow({
     pegawai,
     master,
     metrics,
+    jabatanAktif,
     kontrakSkList,
     riwayatJabatanList,
     pelanggaranList,
@@ -157,6 +164,15 @@ export default function PegawaiShow({
                     <Badge variant={metrics.kandidat_aktif ? 'default' : 'destructive'}>
                         {metrics.kandidat_aktif ? 'Aktif (Kandidat SAW)' : 'Nonaktif / Diarsipkan'}
                     </Badge>
+                    {jabatanAktif.map((jab) => (
+                        <Badge
+                            key={jab.id}
+                            variant="outline"
+                            className="border-sky-300 bg-sky-50 text-sky-900"
+                        >
+                            {jab.nama}
+                        </Badge>
+                    ))}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -325,6 +341,14 @@ export default function PegawaiShow({
                                     <div>
                                         <dt className="text-muted-foreground">Pendidikan Terakhir</dt>
                                         <dd className="font-medium">{pegawai.pendidikan_terakhir ?? '—'}</dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted-foreground">Jabatan Struktural Aktif</dt>
+                                        <dd className="font-medium">
+                                            {jabatanAktif.length > 0
+                                                ? jabatanAktif.map((j) => j.nama).join(', ')
+                                                : '— (Belum menjabat struktural)'}
+                                        </dd>
                                     </div>
                                     <div>
                                         <dt className="text-muted-foreground">Asal Pendaftaran</dt>
