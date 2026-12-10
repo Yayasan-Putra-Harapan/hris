@@ -15,15 +15,10 @@ use App\Http\Controllers\RekomendasiSawController;
 use App\Http\Controllers\RiwayatKepegawaianController;
 use App\Http\Controllers\RiwayatPerhitunganController;
 use App\Http\Controllers\SkemaJabatanController;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // Arahkan root sesuai status autentikasi (FR-01: halaman internal tidak dapat dibuka tanpa masuk).
-Route::get('/', function () {
-    return Auth::check()
-        ? redirect()->route('dashboard')
-        : redirect()->route('login');
-})->name('home');
+Route::get('/', [AuthController::class, 'home'])->name('home');
 
 // Formulir pendaftaran pelamar (FR-08, publik tanpa hak akses internal — Asumsi A7).
 Route::get('/pendaftaran', [PublicPendaftaranController::class, 'create'])->name('public.pendaftaran.create');

@@ -20,6 +20,7 @@ use App\Services\MasterData\MockEmployeeMasterWriter;
 use App\Services\MasterData\MockEmployeeReferenceReader;
 use App\Services\MasterData\MockGuruMapelGateway;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -82,6 +83,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
         Gate::policy(Pendaftaran::class, PendaftaranPolicy::class);
         Gate::policy(Pegawai::class, PegawaiPolicy::class);
         Gate::policy(SkemaJabatan::class, SkemaJabatanPolicy::class);
