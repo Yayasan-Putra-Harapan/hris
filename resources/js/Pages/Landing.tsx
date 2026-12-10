@@ -155,11 +155,11 @@ export default function Landing({ ssoEnabled = false, ssoBaseUrl = '', jenjangLi
                         </Link>
 
                         <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-                            <a href="#fitur" className="transition-colors hover:text-sky-700">
-                                Fitur Utama
-                            </a>
                             <a href="#jenjang" className="transition-colors hover:text-sky-700">
                                 Unit Pendidikan
+                            </a>
+                            <a href="#fitur" className="transition-colors hover:text-sky-700">
+                                Fitur Utama
                             </a>
                             <a href="#rekrutmen" className="transition-colors hover:text-sky-700">
                                 Alur Rekrutmen
@@ -217,12 +217,12 @@ export default function Landing({ ssoEnabled = false, ssoBaseUrl = '', jenjangLi
                                 <div className="space-y-3">
                                     <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15]">
                                         Pengelolaan SDM, Rekrutmen, dan{' '}
-                                        <span className="text-sky-700">Rekomendasi Promosi Jabatan</span> Yayasan
+                                        <span className="text-sky-700">Administrasi Kepegawaian</span> Yayasan
                                     </h1>
                                     <p className="max-w-xl text-base leading-relaxed text-slate-600">
                                         Platform terpusat Yayasan Pendidikan Putra Harapan untuk mengelola pendaftaran
-                                        calon guru &amp; karyawan, histori kepegawaian lintas jenjang, integrasi Master
-                                        Data, hingga pemeringkatan promosi berbasis metode SAW.
+                                        calon guru &amp; karyawan, integrasi Master Data, serta pencatatan operasional
+                                        dan histori kepegawaian lintas jenjang secara tertib.
                                     </p>
                                 </div>
 
@@ -278,8 +278,8 @@ export default function Landing({ ssoEnabled = false, ssoBaseUrl = '', jenjangLi
                                         <p className="text-xs text-slate-500">Terhubung API Yayasan</p>
                                     </div>
                                     <div>
-                                        <p className="text-xl font-bold text-slate-900 sm:text-2xl">Metode SAW</p>
-                                        <p className="text-xs text-slate-500">SPK Promosi Terukur</p>
+                                        <p className="text-xl font-bold text-slate-900 sm:text-2xl">Berkelanjutan</p>
+                                        <p className="text-xs text-slate-500">Operasional &amp; Histori</p>
                                     </div>
                                 </div>
                             </div>
