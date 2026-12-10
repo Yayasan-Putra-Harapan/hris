@@ -7,14 +7,15 @@ use App\Models\Perhitungan;
 use App\Models\User;
 
 /**
- * Matriks 4.2 PRD — Rekomendasi SAW & Riwayat Hasil:
+ * Kebijakan akses Rekomendasi SAW, Riwayat Hasil, dan Persetujuan:
  * - Jalankan SAW:
- *   - Kepala Sekolah: jabatan struktural (non-kepsek) di jenjangnya.
- *   - Ketua SDM: jabatan kepala sekolah.
- *   - Pimpinan Yayasan: TIDAK BOLEH menjalankan perhitungan SAW (TC-17).
- * - Lihat hasil & riwayat:
- *   - Kepala Sekolah: hasil jenjangnya saja.
- *   - Ketua SDM & Pimpinan Yayasan: semua hasil.
+ *   - SDM / Kepsek per Jenjang: jabatan struktural (non-kepsek) di jenjangnya.
+ *   - SDM Yayasan: jabatan kepala sekolah (semua jenjang).
+ *   - Admin: semua jabatan di semua jenjang (otoritas penuh).
+ *   - Pimpinan Yayasan: TIDAK menjalankan SAW; berwenang MENYETUJUI / MENOLAK hasil SAW.
+ * - Lihat hasil & ekspor CSV:
+ *   - SDM / Kepsek per Jenjang: hasil jenjangnya saja.
+ *   - SDM Yayasan, Pimpinan Yayasan, Admin: semua hasil.
  */
 class PerhitunganPolicy
 {
@@ -34,13 +35,17 @@ class PerhitunganPolicy
 
     public function accessRunner(User $user): bool
     {
-        return $user->aktif && ($user->isKepalaSekolah() || $user->isKetuaSdm());
+        return $user->aktif && $user->canRunSaw();
     }
 
     public function runForJabatan(User $user, Jabatan $jabatan): bool
     {
         if (! $user->aktif || $user->peran === null) {
             return false;
+        }
+
+        if ($user->isAdmin()) {
+            return true;
         }
 
         if ($user->isPimpinanYayasan()) {
@@ -56,5 +61,10 @@ class PerhitunganPolicy
         }
 
         return false;
+    }
+
+    public function approve(User $user, Perhitungan $perhitungan): bool
+    {
+        return $user->aktif && $user->canApproveSaw();
     }
 }

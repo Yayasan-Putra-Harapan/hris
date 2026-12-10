@@ -45,8 +45,9 @@ class HandleInertiaRequests extends Middleware
                     'jenjang_nama' => $user->jenjang?->nama,
                     'can_archive' => $user->canArchive(),
                     'has_all_jenjang_access' => $user->hasAllJenjangAccess(),
-                    'can_run_saw' => $user->isKepalaSekolah() || $user->isKetuaSdm(),
-                    'can_manage_users' => $user->hasAllJenjangAccess(),
+                    'can_run_saw' => $user->canRunSaw(),
+                    'can_approve_saw' => $user->canApproveSaw(),
+                    'can_manage_users' => $user->canManageUsersAndAudit(),
                 ] : null,
             ],
             'flash' => [

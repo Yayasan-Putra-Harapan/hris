@@ -113,7 +113,7 @@ class PenggunaAuditController extends Controller
             'name.required' => 'Nama pengguna wajib diisi.',
             'email.unique' => 'Alamat surel tersebut sudah terdaftar.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
-            'jenjang_id.required' => 'Kepala Sekolah wajib ditetapkan pada satu jenjang.',
+            'jenjang_id.required' => 'SDM / Kepsek per Jenjang wajib ditetapkan pada satu jenjang.',
         ]);
 
         $peran = UserRole::from($validated['peran']);
@@ -153,7 +153,7 @@ class PenggunaAuditController extends Controller
             ],
             'aktif' => ['required', 'boolean'],
         ], [
-            'jenjang_id.required' => 'Kepala Sekolah wajib ditetapkan pada satu jenjang.',
+            'jenjang_id.required' => 'SDM / Kepsek per Jenjang wajib ditetapkan pada satu jenjang.',
         ]);
 
         if ($user->id === $request->user()->id && ! $validated['aktif']) {

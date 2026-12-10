@@ -10,12 +10,19 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class AuthController extends Controller
 {
     public function showLogin(): Response
     {
-        return Inertia::render('Auth/Login');
+        $ssoConfigured = trim((string) config('services.sso.client_id')) !== ''
+            && trim((string) config('services.sso.client_secret')) !== '';
+
+        return Inertia::render('Auth/Login', [
+            'ssoEnabled' => $ssoConfigured,
+            'ssoBaseUrl' => (string) config('services.sso.base_url'),
+        ]);
     }
 
     public function login(Request $request): RedirectResponse
@@ -31,7 +38,7 @@ class AuthController extends Controller
 
         $user = User::query()->where('email', $credentials['email'])->first();
 
-        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+        if (! $user || ! $user->password || ! Hash::check($credentials['password'], $user->password)) {
             return back()
                 ->withErrors(['email' => 'Surel atau kata sandi tidak sesuai.'])
                 ->onlyInput('email');
@@ -45,15 +52,27 @@ class AuthController extends Controller
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
+        $request->session()->forget('auth_via_sso');
 
         return redirect()->intended(route('dashboard'));
     }
 
-    public function logout(Request $request): RedirectResponse
+    public function logout(Request $request): HttpResponse
     {
+        $viaSso = (bool) $request->session()->get('auth_via_sso', false);
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        $ssoBaseUrl = rtrim((string) config('services.sso.base_url'), '/');
+        $clientId = trim((string) config('services.sso.client_id'));
+
+        if ($viaSso && $ssoBaseUrl !== '' && $clientId !== '') {
+            $logoutQuery = http_build_query(['client_id' => $clientId]);
+
+            return Inertia::location("{$ssoBaseUrl}/oauth/logout?{$logoutQuery}");
+        }
 
         return redirect()->route('login')->with('success', 'Anda telah keluar dari sistem.');
     }

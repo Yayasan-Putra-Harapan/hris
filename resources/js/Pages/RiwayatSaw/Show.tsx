@@ -1,10 +1,12 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Download, Info, Trophy } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowLeft, CheckCircle2, Download, Info, Trophy, XCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout';
 
 interface CriteriaHeader {
@@ -49,9 +51,14 @@ interface RiwayatSawShowProps {
         pelaksana: string;
         waktu: string;
         catatan: string | null;
+        status_persetujuan: 'menunggu' | 'disetujui' | 'ditolak';
+        penyetuju: string | null;
+        disetujui_pada: string | null;
+        catatan_persetujuan: string | null;
     };
     criteriaHeaders: CriteriaHeader[];
     kandidatRows: KandidatResultRow[];
+    canApprove: boolean;
     rekomendasiDisclaimer: string;
 }
 
@@ -59,8 +66,24 @@ export default function RiwayatSawShow({
     perhitungan,
     criteriaHeaders,
     kandidatRows,
+    canApprove,
     rekomendasiDisclaimer,
 }: RiwayatSawShowProps) {
+    const approvalForm = useForm({
+        status_persetujuan:
+            perhitungan.status_persetujuan === 'ditolak' ? 'ditolak' : 'disetujui',
+        catatan_persetujuan: perhitungan.catatan_persetujuan ?? '',
+    });
+
+    const submitDecision = (decision: 'disetujui' | 'ditolak') => {
+        approvalForm.transform((data) => ({
+            ...data,
+            status_persetujuan: decision,
+        }));
+        approvalForm.patch(`/riwayat-saw/${perhitungan.id}/persetujuan`, {
+            preserveScroll: true,
+        });
+    };
     return (
         <AppLayout
             title={`Hasil Rekomendasi SAW #${perhitungan.id}`}
@@ -92,9 +115,95 @@ export default function RiwayatSawShow({
             {/* FR-33 & BR-06: Keterangan wajib bahwa hasil adalah rekomendasi, bukan keputusan */}
             <Alert className="border-amber-300 bg-amber-50 text-amber-950">
                 <Info className="h-4 w-4 text-amber-700" />
-                <AlertTitle>Pemberitahuan Penting — Rekomendasi, Bukan Keputusan</AlertTitle>
+                <AlertTitle>Pemberitahuan Penting — Rekomendasi, Bukan Keputusan Otomatis</AlertTitle>
                 <AlertDescription>{rekomendasiDisclaimer}</AlertDescription>
             </Alert>
+
+            {/* Persetujuan Hasil Perhitungan SAW (Pimpinan Yayasan / Admin) */}
+            <Card>
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
+                    <div>
+                        <CardTitle className="text-base">Persetujuan Pimpinan Yayasan</CardTitle>
+                        <CardDescription>
+                            Status keputusan atas hasil rekomendasi SAW ini (tidak mengubah nilai Vi maupun peringkat
+                            tersimpan).
+                        </CardDescription>
+                    </div>
+                    <Badge
+                        variant={
+                            perhitungan.status_persetujuan === 'disetujui'
+                                ? 'default'
+                                : perhitungan.status_persetujuan === 'ditolak'
+                                  ? 'destructive'
+                                  : 'outline'
+                        }
+                    >
+                        {perhitungan.status_persetujuan === 'disetujui'
+                            ? 'Disetujui'
+                            : perhitungan.status_persetujuan === 'ditolak'
+                              ? 'Ditolak'
+                              : 'Menunggu Persetujuan'}
+                    </Badge>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                    {perhitungan.penyetuju && (
+                        <div className="rounded-md border bg-muted/40 p-3 text-xs">
+                            <div>
+                                Diputuskan oleh <strong>{perhitungan.penyetuju}</strong> pada{' '}
+                                <span className="font-mono">{perhitungan.disetujui_pada}</span>.
+                            </div>
+                            {perhitungan.catatan_persetujuan && (
+                                <div className="mt-1 text-muted-foreground">
+                                    Catatan: {perhitungan.catatan_persetujuan}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {canApprove && (
+                        <div className="space-y-3 pt-1">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="catatan_persetujuan" className="text-xs">
+                                    Catatan Persetujuan / Pertimbangan (Opsional)
+                                </Label>
+                                <Textarea
+                                    id="catatan_persetujuan"
+                                    rows={2}
+                                    placeholder="Mis. Disetujui untuk diproses penerbitan SK promosi..."
+                                    value={approvalForm.data.catatan_persetujuan}
+                                    onChange={(e) => approvalForm.setData('catatan_persetujuan', e.target.value)}
+                                />
+                                {approvalForm.errors.catatan_persetujuan && (
+                                    <p className="text-xs text-destructive">
+                                        {approvalForm.errors.catatan_persetujuan}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={approvalForm.processing}
+                                    onClick={() => submitDecision('disetujui')}
+                                >
+                                    <CheckCircle2 className="h-4 w-4" />
+                                    Setujui Perhitungan SAW
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="destructive"
+                                    disabled={approvalForm.processing}
+                                    onClick={() => submitDecision('ditolak')}
+                                >
+                                    <XCircle className="h-4 w-4" />
+                                    Tolak Rekomendasi
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
 
             {/* Ringkasan Metadata & Bobot Snapshot */}
             <Card>

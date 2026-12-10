@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'sso' => [
+        'base_url' => rtrim((string) env('SSO_BASE_URL', 'https://sso.putraharapan.my.id'), '/'),
+        'internal_url' => rtrim((string) env('SSO_INTERNAL_URL', env('SSO_BASE_URL', 'https://sso.putraharapan.my.id')), '/'),
+        'client_id' => env('SSO_CLIENT_ID', ''),
+        'client_secret' => env('SSO_CLIENT_SECRET', ''),
+        'redirect_uri' => env('SSO_REDIRECT_URI', ''),
+        'scope' => env('SSO_SCOPE', 'openid profile email mdm'),
+        'timeout' => (int) env('SSO_TIMEOUT', 15),
+    ],
+
 ];

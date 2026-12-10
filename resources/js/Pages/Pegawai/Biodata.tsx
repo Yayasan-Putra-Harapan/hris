@@ -491,7 +491,7 @@ export default function PegawaiBiodata({
                 <footer className="mt-10 grid grid-cols-2 gap-8 pt-4 text-center text-xs">
                     <div>
                         <p className="text-slate-600">Mengetahui,</p>
-                        <p className="font-semibold">Ketua SDM Yayasan Pendidikan Putra Harapan</p>
+                        <p className="font-semibold">SDM Yayasan Pendidikan Putra Harapan</p>
                         <div className="h-16" />
                         <p className="mx-auto w-48 border-b border-slate-400" />
                     </div>

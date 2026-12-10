@@ -66,8 +66,18 @@ class AuthAndAccessControlTest extends TestCase
 
     public function test_inactive_user_cannot_login(): void
     {
+        $jenjangTk = Jenjang::query()->where('kode', 'TK')->firstOrFail();
+        User::create([
+            'name' => 'Akun Nonaktif Uji',
+            'email' => 'nonaktif.uji@putraharapan.id',
+            'password' => bcrypt('password123'),
+            'peran' => 'kepala_sekolah',
+            'jenjang_id' => $jenjangTk->id,
+            'aktif' => false,
+        ]);
+
         $response = $this->from('/login')->post('/login', [
-            'email' => 'nonaktif@putraharapan.id',
+            'email' => 'nonaktif.uji@putraharapan.id',
             'password' => 'password123',
         ]);
 

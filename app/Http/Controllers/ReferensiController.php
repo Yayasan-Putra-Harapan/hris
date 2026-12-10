@@ -154,7 +154,7 @@ class ReferensiController extends Controller
             'mapelFilterOptions' => $mapelFilterOptions,
             'mdmError' => $mdmError,
             'abilities' => [
-                'can_sync_mdm' => $user->hasAllJenjangAccess(),
+                'can_sync_mdm' => $user->canManageMasterResources(),
             ],
         ]);
     }

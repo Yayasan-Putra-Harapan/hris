@@ -123,7 +123,7 @@ class GuruMapelController extends Controller
             'mapelFilterOptions' => $mapelFilterOptions,
             'mdmError' => $mdmError,
             'abilities' => [
-                'can_manage' => $user->aktif && $user->peran !== null,
+                'can_manage' => $user->aktif && $user->canManageOperational(),
             ],
         ]);
     }
@@ -134,6 +134,9 @@ class GuruMapelController extends Controller
         GuruMapelGateway $guruMapelGateway
     ): RedirectResponse {
         $user = $request->user();
+        if (! $user->canManageOperational()) {
+            abort(403, 'Peran Anda hanya memiliki akses melihat pada Plotting Guru.');
+        }
 
         $validated = $request->validate([
             'guru_id' => ['required', 'integer', 'min:1'],
@@ -205,6 +208,9 @@ class GuruMapelController extends Controller
         GuruMapelGateway $guruMapelGateway
     ): RedirectResponse {
         $user = $request->user();
+        if (! $user->canManageOperational()) {
+            abort(403, 'Peran Anda hanya memiliki akses melihat pada Plotting Guru.');
+        }
 
         try {
             $existing = $guruMapelGateway->allGuruMapel()->firstWhere('id', $guruMapelId);

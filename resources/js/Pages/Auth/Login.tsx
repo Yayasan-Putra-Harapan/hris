@@ -1,6 +1,6 @@
 import { type FormEvent } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { CheckCircle2, FileUser, LockKeyhole } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileUser, KeyRound, LockKeyhole } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,8 +9,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { SharedPageProps } from '@/types/hris';
 
-export default function Login() {
-    const { flash } = usePage<SharedPageProps>().props;
+interface LoginProps {
+    ssoEnabled?: boolean;
+    ssoBaseUrl?: string;
+}
+
+export default function Login({ ssoEnabled = false }: LoginProps) {
+    const page = usePage<SharedPageProps & { errors?: Record<string, string> }>();
+    const { flash } = page.props;
+    const ssoError = page.props.errors?.sso;
     const { data, setData, post, processing, errors } = useForm({
         email: '',
         password: '',
@@ -37,7 +44,7 @@ export default function Login() {
                         <Badge variant="secondary">HRIS Yayasan Pendidikan Putra Harapan</Badge>
                         <h1 className="text-2xl font-semibold tracking-tight">Masuk ke Sistem Internal</h1>
                         <p className="text-sm text-muted-foreground">
-                            Akses khusus Kepala Sekolah, Ketua SDM, dan Pimpinan Yayasan.
+                            Akses khusus SDM / Kepsek per Jenjang, SDM Yayasan, Pimpinan Yayasan, dan Admin.
                         </p>
                     </div>
 
@@ -45,6 +52,13 @@ export default function Login() {
                         <Alert className="border-emerald-200 bg-emerald-50 text-emerald-900">
                             <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                             <AlertDescription>{flash.success}</AlertDescription>
+                        </Alert>
+                    )}
+
+                    {ssoError && (
+                        <Alert variant="destructive">
+                            <AlertTriangle className="h-4 w-4" />
+                            <AlertDescription>{ssoError}</AlertDescription>
                         </Alert>
                     )}
 
@@ -56,11 +70,36 @@ export default function Login() {
                                     Autentikasi Pengguna
                                 </CardTitle>
                                 <CardDescription>
-                                    Gunakan surel dan kata sandi akun internal yang telah terdaftar.
+                                    Masuk menggunakan Portal SSO Yayasan atau akun internal yang terdaftar.
                                 </CardDescription>
                             </CardHeader>
 
                             <CardContent className="space-y-4">
+                                <div className="space-y-2">
+                                    <Button type="button" className="w-full" asChild>
+                                        <a href="/auth/redirect">
+                                            <KeyRound className="h-4 w-4" />
+                                            Masuk dengan SSO Putra Harapan
+                                        </a>
+                                    </Button>
+                                    {!ssoEnabled && (
+                                        <p className="text-center text-[11px] text-muted-foreground">
+                                            Lengkapi <code>SSO_CLIENT_ID</code> &amp; <code>SSO_CLIENT_SECRET</code> di{' '}
+                                            <code>.env</code> untuk mengaktifkan login SSO.
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="relative py-1">
+                                    <div className="absolute inset-0 flex items-center">
+                                        <span className="w-full border-t" />
+                                    </div>
+                                    <div className="relative flex justify-center text-[11px] uppercase">
+                                        <span className="bg-card px-2 text-muted-foreground">
+                                            Atau login akun lokal
+                                        </span>
+                                    </div>
+                                </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="email">Alamat Surel</Label>
                                     <Input
@@ -100,8 +139,8 @@ export default function Login() {
                             </CardContent>
 
                             <CardFooter className="flex flex-col gap-3">
-                                <Button type="submit" className="w-full" disabled={processing}>
-                                    {processing ? 'Memproses...' : 'Masuk'}
+                                <Button type="submit" variant="secondary" className="w-full" disabled={processing}>
+                                    {processing ? 'Memproses...' : 'Masuk dengan Akun Lokal'}
                                 </Button>
 
                                 <div className="w-full border-t pt-3 text-center">

@@ -360,13 +360,19 @@ class EmployeeMasterWriterTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success');
 
-        // Pimpinan Yayasan boleh mengedit biodata pegawai
+        // Pimpinan Yayasan bersifat monitoring (hanya lihat & cetak biodata, ditolak 403 saat edit)
         $this->actingAs($pimpinan)
             ->put("/pegawai/{$pegawaiSd->id}/biodata", array_merge($payload, ['alamat' => 'Jl. Yayasan No. 1 Purwokerto']))
+            ->assertForbidden();
+
+        // Admin memiliki otoritas penuh mengedit biodata pegawai di jenjang mana pun
+        $admin = User::query()->where('email', 'admin@putraharapan.id')->firstOrFail();
+        $this->actingAs($admin)
+            ->put("/pegawai/{$pegawaiSd->id}/biodata", array_merge($payload, ['alamat' => 'Jl. Admin No. 1 Purwokerto']))
             ->assertRedirect()
             ->assertSessionHas('success');
 
-        // Ketua SDM boleh mengedit biodata pegawai
+        // SDM Yayasan boleh mengedit biodata pegawai
         $this->actingAs($ketuaSdm)
             ->put("/pegawai/{$pegawaiSd->id}/biodata", $payload)
             ->assertRedirect()

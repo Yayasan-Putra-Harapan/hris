@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuruMapelController;
 use App\Http\Controllers\JabatanController;
@@ -28,11 +29,15 @@ Route::get('/', function () {
 Route::get('/pendaftaran', [PublicPendaftaranController::class, 'create'])->name('public.pendaftaran.create');
 Route::post('/pendaftaran', [PublicPendaftaranController::class, 'store'])->name('public.pendaftaran.store');
 
-// Autentikasi pengguna internal (FR-01). Tidak ada pendaftaran akun internal mandiri.
+// Autentikasi pengguna internal (lokal & Single Sign-On OpenID Connect).
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.store');
 });
+
+// Endpoint Single Sign-On (OIDC Authorization Code Flow) Yayasan Putra Harapan
+Route::get('/auth/redirect', [SsoController::class, 'redirect'])->name('sso.redirect');
+Route::get('/auth/callback', [SsoController::class, 'callback'])->name('sso.callback');
 
 // Seluruh halaman internal dilindungi autentikasi & status akun aktif (FR-01, FR-02, FR-03).
 Route::middleware(['auth', 'active'])->group(function () {
@@ -130,14 +135,19 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/rekomendasi', [RekomendasiSawController::class, 'create'])->name('rekomendasi.create');
     Route::post('/rekomendasi', [RekomendasiSawController::class, 'store'])->name('rekomendasi.store');
 
-    // Modul Riwayat Hasil SAW (FR-32, FR-33, FR-34)
+    // Modul Riwayat Hasil SAW & Persetujuan Pimpinan Yayasan / Admin
     Route::get('/riwayat-saw', [RiwayatPerhitunganController::class, 'index'])->name('riwayat-saw.index');
     Route::get('/riwayat-saw/{perhitungan}', [RiwayatPerhitunganController::class, 'show'])->name('riwayat-saw.show');
     Route::get('/riwayat-saw/{perhitungan}/ekspor-csv', [RiwayatPerhitunganController::class, 'exportCsv'])->name('riwayat-saw.export-csv');
+    Route::patch('/riwayat-saw/{perhitungan}/persetujuan', [RiwayatPerhitunganController::class, 'updateApproval'])->name('riwayat-saw.approve');
 
-    // Modul Pengguna & Audit Log (FR-04, FR-05) & Tautan MDM — khusus Ketua SDM & Pimpinan Yayasan (Matriks 4.2)
-    Route::middleware('role:ketua_sdm,pimpinan_yayasan')->group(function () {
+    // Sinkronisasi Tautan MDM — khusus SDM Yayasan & Admin
+    Route::middleware('role:ketua_sdm,admin')->group(function () {
         Route::post('/referensi/tautkan', [ReferensiController::class, 'syncMasterData'])->name('referensi.sync-mdm');
+    });
+
+    // Modul Pengguna & Audit Log — khusus Admin saja
+    Route::middleware('role:admin')->group(function () {
         Route::get('/pengguna-audit', [PenggunaAuditController::class, 'index'])->name('pengguna-audit.index');
         Route::post('/pengguna-audit/pengguna', [PenggunaAuditController::class, 'store'])->name('pengguna-audit.users.store');
         Route::put('/pengguna-audit/pengguna/{user}', [PenggunaAuditController::class, 'update'])->name('pengguna-audit.users.update');

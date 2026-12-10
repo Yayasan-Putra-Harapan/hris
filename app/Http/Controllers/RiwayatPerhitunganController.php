@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Perhitungan;
 use App\Models\PerhitunganDetail;
 use App\Models\PerhitunganKandidat;
+use App\Services\AuditLogService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,7 +20,7 @@ class RiwayatPerhitunganController extends Controller
         $this->authorize('viewAny', Perhitungan::class);
 
         $perhitunganList = Perhitungan::query()
-            ->with(['pelaksana', 'jenjang'])
+            ->with(['pelaksana', 'penyetuju', 'jenjang'])
             ->withCount('kandidat')
             ->forUser($user)
             ->orderByDesc('waktu')
@@ -33,6 +35,9 @@ class RiwayatPerhitunganController extends Controller
                 'pelaksana' => $item->pelaksana?->name ?? 'Sistem',
                 'waktu' => $item->waktu?->format('Y-m-d H:i:s'),
                 'kandidat_count' => $item->kandidat_count,
+                'status_persetujuan' => $item->status_persetujuan ?? 'menunggu',
+                'penyetuju' => $item->penyetuju?->name,
+                'disetujui_pada' => $item->disetujui_pada?->format('Y-m-d H:i'),
             ]);
 
         return Inertia::render('RiwayatSaw/Index', [
@@ -41,11 +46,12 @@ class RiwayatPerhitunganController extends Controller
         ]);
     }
 
-    public function show(Perhitungan $perhitungan): Response
+    public function show(Request $request, Perhitungan $perhitungan): Response
     {
+        $user = $request->user();
         $this->authorize('view', $perhitungan);
 
-        $perhitungan->load(['pelaksana', 'jenjang', 'kandidat.detail']);
+        $perhitungan->load(['pelaksana', 'penyetuju', 'jenjang', 'kandidat.detail']);
 
         $firstCandidate = $perhitungan->kandidat->first();
         $criteriaHeaders = $firstCandidate
@@ -92,12 +98,54 @@ class RiwayatPerhitunganController extends Controller
                 'pelaksana' => $perhitungan->pelaksana?->name ?? 'Sistem',
                 'waktu' => $perhitungan->waktu?->format('Y-m-d H:i:s'),
                 'catatan' => $perhitungan->catatan,
+                'status_persetujuan' => $perhitungan->status_persetujuan ?? 'menunggu',
+                'penyetuju' => $perhitungan->penyetuju?->name,
+                'disetujui_pada' => $perhitungan->disetujui_pada?->format('Y-m-d H:i'),
+                'catatan_persetujuan' => $perhitungan->catatan_persetujuan,
             ],
             'criteriaHeaders' => $criteriaHeaders,
             'kandidatRows' => $kandidatRows,
+            'canApprove' => $user->can('approve', $perhitungan),
             // FR-33 & BR-06: Keterangan wajib pada setiap tampilan hasil rekomendasi.
-            'rekomendasiDisclaimer' => 'Hasil perhitungan SAW ini merupakan rekomendasi sistem untuk bahan pertimbangan, bukan keputusan pengangkatan jabatan. Keputusan akhir berada pada pihak berwenang di yayasan di luar sistem.',
+            'rekomendasiDisclaimer' => 'Hasil perhitungan SAW ini merupakan rekomendasi sistem untuk bahan pertimbangan, bukan keputusan pengangkatan jabatan. Keputusan akhir berada pada pihak berwenang di yayasan.',
         ]);
+    }
+
+    /**
+     * Persetujuan / penolakan hasil perhitungan SAW oleh Pimpinan Yayasan (atau Admin).
+     * Snapshot nilai Vi, peringkat, dan bobot tetap tidak berubah (immutable).
+     */
+    public function updateApproval(Request $request, Perhitungan $perhitungan): RedirectResponse
+    {
+        $this->authorize('approve', $perhitungan);
+
+        $validated = $request->validate([
+            'status_persetujuan' => ['required', 'string', 'in:disetujui,ditolak'],
+            'catatan_persetujuan' => ['nullable', 'string', 'max:500'],
+        ], [
+            'status_persetujuan.required' => 'Keputusan persetujuan wajib dipilih.',
+            'status_persetujuan.in' => 'Status persetujuan harus Disetujui atau Ditolak.',
+        ]);
+
+        $perhitungan->update([
+            'status_persetujuan' => $validated['status_persetujuan'],
+            'disetujui_oleh' => $request->user()->id,
+            'disetujui_pada' => now(),
+            'catatan_persetujuan' => isset($validated['catatan_persetujuan']) && trim($validated['catatan_persetujuan']) !== ''
+                ? trim($validated['catatan_persetujuan'])
+                : null,
+        ]);
+
+        $labelStatus = $validated['status_persetujuan'] === 'disetujui' ? 'Disetujui' : 'Ditolak';
+
+        AuditLogService::record(
+            $request->user(),
+            'saw.persetujuan_diperbarui',
+            "Perhitungan SAW #{$perhitungan->id} · {$perhitungan->nama_jabatan} ({$perhitungan->nama_jenjang})",
+            "Keputusan: {$labelStatus}".($perhitungan->catatan_persetujuan ? " — {$perhitungan->catatan_persetujuan}" : '')
+        );
+
+        return back()->with('success', "Hasil perhitungan SAW #{$perhitungan->id} berhasil ditandai {$labelStatus}.");
     }
 
     /**

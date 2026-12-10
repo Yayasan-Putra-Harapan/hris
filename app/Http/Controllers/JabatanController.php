@@ -107,7 +107,7 @@ class JabatanController extends Controller
             'pemegang_aktif' => $holdersByJabatan[$j->id] ?? [],
         ])->values()->all();
 
-        $canManage = $user->aktif && $user->hasAllJenjangAccess();
+        $canManage = $user->aktif && $user->canManageMasterResources();
 
         return Inertia::render('Jabatan/Index', [
             'items' => $items,
@@ -128,8 +128,8 @@ class JabatanController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
-        if (! $user->aktif || ! $user->hasAllJenjangAccess()) {
-            abort(403, 'Hanya Ketua SDM atau Pimpinan Yayasan yang dapat mengelola daftar jabatan struktural.');
+        if (! $user->aktif || ! $user->canManageMasterResources()) {
+            abort(403, 'Hanya Admin atau SDM Yayasan yang dapat mengelola daftar jabatan struktural.');
         }
 
         $validated = $request->validate([
@@ -170,8 +170,8 @@ class JabatanController extends Controller
     public function update(Request $request, Jabatan $jabatan): RedirectResponse
     {
         $user = $request->user();
-        if (! $user->aktif || ! $user->hasAllJenjangAccess()) {
-            abort(403, 'Hanya Ketua SDM atau Pimpinan Yayasan yang dapat mengelola daftar jabatan struktural.');
+        if (! $user->aktif || ! $user->canManageMasterResources()) {
+            abort(403, 'Hanya Admin atau SDM Yayasan yang dapat mengelola daftar jabatan struktural.');
         }
 
         $validated = $request->validate([

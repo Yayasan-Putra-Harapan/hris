@@ -69,12 +69,18 @@ class PegawaiOperationalTest extends TestCase
         ])->assertForbidden();
     }
 
-    public function test_pimpinan_yayasan_archives_pegawai_and_hides_from_active_list(): void
+    public function test_sdm_yayasan_and_admin_can_archive_while_pimpinan_is_read_only(): void
     {
         $pimpinan = User::query()->where('email', 'pimpinan@putraharapan.id')->firstOrFail();
+        $sdmYayasan = User::query()->where('email', 'sdm@putraharapan.id')->firstOrFail();
         $pegawai = Pegawai::query()->firstOrFail();
 
-        $this->actingAs($pimpinan);
+        // Pimpinan Yayasan hanya monitoring (ditolak 403 untuk arsip pegawai)
+        $this->actingAs($pimpinan)
+            ->post("/pegawai/{$pegawai->id}/arsip")
+            ->assertForbidden();
+
+        $this->actingAs($sdmYayasan);
 
         $beforeCount = Pegawai::query()->aktif()->count();
 

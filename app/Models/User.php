@@ -18,6 +18,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
+        'sso_sub',
         'name',
         'email',
         'password',
@@ -68,6 +69,11 @@ class User extends Authenticatable
         return $this->peran === UserRole::PIMPINAN_YAYASAN;
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->peran === UserRole::ADMIN;
+    }
+
     public function hasAllJenjangAccess(): bool
     {
         return $this->peran?->hasAllJenjangAccess() ?? false;
@@ -76,6 +82,31 @@ class User extends Authenticatable
     public function canArchive(): bool
     {
         return $this->peran?->canArchive() ?? false;
+    }
+
+    public function canManageOperational(): bool
+    {
+        return $this->peran?->canManageOperational() ?? false;
+    }
+
+    public function canManageMasterResources(): bool
+    {
+        return $this->peran?->canManageMasterResources() ?? false;
+    }
+
+    public function canManageUsersAndAudit(): bool
+    {
+        return $this->peran?->canManageUsersAndAudit() ?? false;
+    }
+
+    public function canApproveSaw(): bool
+    {
+        return $this->peran?->canApproveSaw() ?? false;
+    }
+
+    public function canRunSaw(): bool
+    {
+        return $this->peran?->canRunSaw() ?? false;
     }
 
     public function canAccessJenjang(int $jenjangId): bool

@@ -15,6 +15,9 @@ interface PerhitunganRow {
     pelaksana: string;
     waktu: string;
     kandidat_count: number;
+    status_persetujuan: 'menunggu' | 'disetujui' | 'ditolak';
+    penyetuju: string | null;
+    disetujui_pada: string | null;
 }
 
 interface RiwayatSawIndexProps {
@@ -62,13 +65,14 @@ export default function RiwayatSawIndex({ perhitunganList, canRunSaw }: RiwayatS
                                     <TableHead>Mode Bobot</TableHead>
                                     <TableHead>Kandidat</TableHead>
                                     <TableHead>Dijalankan Oleh</TableHead>
+                                    <TableHead>Persetujuan Pimpinan</TableHead>
                                     <TableHead className="text-right">Aksi</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {perhitunganList.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
+                                        <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
                                             Belum ada riwayat perhitungan SAW.
                                         </TableCell>
                                     </TableRow>
@@ -90,6 +94,28 @@ export default function RiwayatSawIndex({ perhitunganList, canRunSaw }: RiwayatS
                                             </TableCell>
                                             <TableCell>{item.kandidat_count} orang</TableCell>
                                             <TableCell className="text-sm">{item.pelaksana}</TableCell>
+                                            <TableCell>
+                                                <Badge
+                                                    variant={
+                                                        item.status_persetujuan === 'disetujui'
+                                                            ? 'default'
+                                                            : item.status_persetujuan === 'ditolak'
+                                                              ? 'destructive'
+                                                              : 'outline'
+                                                    }
+                                                >
+                                                    {item.status_persetujuan === 'disetujui'
+                                                        ? 'Disetujui'
+                                                        : item.status_persetujuan === 'ditolak'
+                                                          ? 'Ditolak'
+                                                          : 'Menunggu'}
+                                                </Badge>
+                                                {item.penyetuju && (
+                                                    <div className="mt-0.5 text-[11px] text-muted-foreground">
+                                                        {item.penyetuju}
+                                                    </div>
+                                                )}
+                                            </TableCell>
                                             <TableCell className="text-right">
                                                 <Button size="sm" variant="outline" asChild>
                                                     <Link href={`/riwayat-saw/${item.id}`}>

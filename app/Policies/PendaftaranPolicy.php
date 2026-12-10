@@ -6,10 +6,11 @@ use App\Models\Pendaftaran;
 use App\Models\User;
 
 /**
- * Kebijakan akses data pelamar dan penerimaan sesuai Matriks 4.2 PRD:
- * - Kepala Sekolah: R, U (jenjangnya saja, tanpa tambah internal & tanpa arsip)
- * - Ketua SDM: C, R, U, D (semua jenjang)
- * - Pimpinan Yayasan: C, R, U, D (semua jenjang)
+ * Kebijakan akses data pelamar dan penerimaan:
+ * - SDM / Kepsek per Jenjang: R, U (jenjangnya saja, tanpa tambah internal & tanpa arsip)
+ * - SDM Yayasan: C, R, U, D (semua jenjang)
+ * - Pimpinan Yayasan: R saja (monitoring semua jenjang)
+ * - Admin: C, R, U, D (otoritas penuh semua jenjang)
  */
 class PendaftaranPolicy
 {
@@ -25,12 +26,12 @@ class PendaftaranPolicy
 
     public function create(User $user): bool
     {
-        return $user->aktif && $user->hasAllJenjangAccess();
+        return $user->aktif && $user->canManageMasterResources();
     }
 
     public function update(User $user, Pendaftaran $pendaftaran): bool
     {
-        return $user->aktif && $user->canAccessJenjang($pendaftaran->jenjang_id);
+        return $user->aktif && $user->canManageOperational() && $user->canAccessJenjang($pendaftaran->jenjang_id);
     }
 
     public function archive(User $user, Pendaftaran $pendaftaran): bool

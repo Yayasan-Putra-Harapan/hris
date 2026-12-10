@@ -388,4 +388,56 @@ class SkemaAndSawWorkflowTest extends TestCase
         $this->assertSame('S2', $cell['tingkat_label']);
         $this->assertNotNull($cell['nilai']);
     }
+
+    public function test_pimpinan_yayasan_approves_saw_without_mutating_snapshot_and_admin_has_full_saw_authority(): void
+    {
+        $admin = User::query()->where('email', 'admin@putraharapan.id')->firstOrFail();
+        $pimpinan = User::query()->where('email', 'pimpinan@putraharapan.id')->firstOrFail();
+        $sdmYayasan = User::query()->where('email', 'sdm@putraharapan.id')->firstOrFail();
+        $kepsekSd = User::query()->where('email', 'kepsek.sd@putraharapan.id')->firstOrFail();
+
+        $jenjangSd = Jenjang::query()->where('kode', 'SD')->firstOrFail();
+        $wakaSd = Jabatan::query()
+            ->where('jenjang_id', $jenjangSd->id)
+            ->where('is_kepala_sekolah', false)
+            ->firstOrFail();
+        $pegawaiSd = Pegawai::query()->where('jenjang_id', $jenjangSd->id)->take(2)->get();
+
+        // Admin memiliki otoritas penuh menjalankan SAW untuk jabatan struktural maupun Kepala Sekolah
+        $this->actingAs($admin)
+            ->post('/rekomendasi', [
+                'jabatan_id' => $wakaSd->id,
+                'kandidat_ids' => [$pegawaiSd[0]->id, $pegawaiSd[1]->id],
+                'catatan' => 'Pengujian otoritas penuh Admin',
+            ])
+            ->assertRedirect();
+
+        $perhitungan = Perhitungan::query()->latest('id')->firstOrFail();
+        $this->assertSame('menunggu', $perhitungan->status_persetujuan);
+        $snapshotViBefore = $perhitungan->kandidat()->orderBy('id')->pluck('vi')->all();
+
+        // SDM Yayasan & SDM/Kepsek per Jenjang ditolak 403 menyetujui hasil SAW
+        $this->actingAs($sdmYayasan)
+            ->patch("/riwayat-saw/{$perhitungan->id}/persetujuan", ['status_persetujuan' => 'disetujui'])
+            ->assertForbidden();
+        $this->actingAs($kepsekSd)
+            ->patch("/riwayat-saw/{$perhitungan->id}/persetujuan", ['status_persetujuan' => 'disetujui'])
+            ->assertForbidden();
+
+        // Pimpinan Yayasan menyetujui hasil SAW -> status berubah, snapshot Vi tetap tidak berubah
+        $this->actingAs($pimpinan)
+            ->patch("/riwayat-saw/{$perhitungan->id}/persetujuan", [
+                'status_persetujuan' => 'disetujui',
+                'catatan_persetujuan' => 'Disetujui untuk penerbitan SK promosi.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $perhitungan->refresh();
+        $this->assertSame('disetujui', $perhitungan->status_persetujuan);
+        $this->assertSame($pimpinan->id, $perhitungan->disetujui_oleh);
+        $this->assertNotNull($perhitungan->disetujui_pada);
+        $this->assertSame('Disetujui untuk penerbitan SK promosi.', $perhitungan->catatan_persetujuan);
+        $this->assertSame($snapshotViBefore, $perhitungan->kandidat()->orderBy('id')->pluck('vi')->all());
+    }
 }

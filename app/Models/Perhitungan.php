@@ -21,6 +21,10 @@ class Perhitungan extends Model
         'dijalankan_oleh',
         'waktu',
         'catatan',
+        'status_persetujuan',
+        'disetujui_oleh',
+        'disetujui_pada',
+        'catatan_persetujuan',
     ];
 
     protected function casts(): array
@@ -30,7 +34,9 @@ class Perhitungan extends Model
             'jabatan_id' => 'integer',
             'jenjang_id' => 'integer',
             'dijalankan_oleh' => 'integer',
+            'disetujui_oleh' => 'integer',
             'waktu' => 'datetime',
+            'disetujui_pada' => 'datetime',
         ];
     }
 
@@ -52,6 +58,11 @@ class Perhitungan extends Model
     public function pelaksana(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dijalankan_oleh');
+    }
+
+    public function penyetuju(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'disetujui_oleh');
     }
 
     public function kandidat(): HasMany

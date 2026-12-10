@@ -6,9 +6,10 @@ use App\Models\Jabatan;
 use App\Models\User;
 
 /**
- * Matriks 4.2 PRD — Skema Jabatan (kriteria, sub-kriteria, bobot):
- * - Kepala Sekolah: C, R, U untuk jabatan struktural (non-kepsek) di jenjangnya; R untuk jenjangnya.
- * - Ketua SDM: C, R, U untuk jabatan kepala sekolah (semua jenjang); R untuk semua jenjang.
+ * Kebijakan akses Skema Jabatan (kriteria, sub-kriteria, bobot):
+ * - SDM / Kepsek per Jenjang: C, R, U untuk jabatan struktural (non-kepsek) di jenjangnya.
+ * - SDM Yayasan: C, R, U untuk jabatan kepala sekolah (semua jenjang).
+ * - Admin: C, R, U untuk semua jabatan di semua jenjang.
  * - Pimpinan Yayasan: R (semua jenjang), tidak dapat mengubah skema.
  */
 class SkemaJabatanPolicy
@@ -31,6 +32,10 @@ class SkemaJabatanPolicy
     {
         if (! $user->aktif || $user->peran === null) {
             return false;
+        }
+
+        if ($user->isAdmin()) {
+            return true;
         }
 
         if ($user->isPimpinanYayasan()) {

@@ -29,50 +29,55 @@ class CycleFourRefinementTest extends TestCase
 
     public function test_fr04_and_fr05_user_management_and_audit_log_enforce_matriks_4_2(): void
     {
+        $admin = User::query()->where('email', 'admin@putraharapan.id')->firstOrFail();
         $kepsekSd = User::query()->where('email', 'kepsek.sd@putraharapan.id')->firstOrFail();
-        $ketuaSdm = User::query()->where('email', 'sdm@putraharapan.id')->firstOrFail();
-        $jenjangTk = Jenjang::query()->where('kode', 'TK')->firstOrFail();
+        $sdmYayasan = User::query()->where('email', 'sdm@putraharapan.id')->firstOrFail();
+        $pimpinan = User::query()->where('email', 'pimpinan@putraharapan.id')->firstOrFail();
+        $jenjangTpa = Jenjang::query()->where('kode', 'TPA')->firstOrFail();
 
-        // Kepala Sekolah ditolak 403 untuk akses Pengguna & Audit Log (Matriks 4.2)
-        $this->actingAs($kepsekSd)->get('/pengguna-audit')->assertForbidden();
-        $this->actingAs($kepsekSd)->post('/pengguna-audit/pengguna', [
-            'name' => 'Ilegal',
-            'email' => 'ilegal@putraharapan.id',
-            'password' => 'password123',
-            'peran' => 'kepala_sekolah',
-            'jenjang_id' => $jenjangTk->id,
-        ])->assertForbidden();
+        // Pengguna & Audit Log khusus Admin saja; peran lain ditolak 403
+        foreach ([$kepsekSd, $sdmYayasan, $pimpinan] as $nonAdmin) {
+            $this->actingAs($nonAdmin)->get('/pengguna-audit')->assertForbidden();
+            $this->actingAs($nonAdmin)->post('/pengguna-audit/pengguna', [
+                'name' => 'Ilegal',
+                'email' => 'ilegal@putraharapan.id',
+                'password' => 'password123',
+                'peran' => 'kepala_sekolah',
+                'jenjang_id' => $jenjangTpa->id,
+            ])->assertForbidden();
+        }
 
-        // Ketua SDM dapat membuat akun Kepala Sekolah TK baru
-        $this->actingAs($ketuaSdm)
+        // Admin dapat membuka Pengguna & Audit Log serta membuat akun SDM / Kepsek TPA baru
+        $this->actingAs($admin)->get('/pengguna-audit')->assertOk();
+        $this->actingAs($admin)
             ->post('/pengguna-audit/pengguna', [
-                'name' => 'Kepala Sekolah TK',
-                'email' => 'kepsek.tk@putraharapan.id',
+                'name' => 'SDM / Kepsek TPA',
+                'email' => 'kepsek.tpa@putraharapan.id',
                 'password' => 'rahasia123',
                 'peran' => 'kepala_sekolah',
-                'jenjang_id' => $jenjangTk->id,
+                'jenjang_id' => $jenjangTpa->id,
                 'aktif' => true,
             ])
             ->assertRedirect();
 
-        $created = User::query()->where('email', 'kepsek.tk@putraharapan.id')->firstOrFail();
+        $created = User::query()->where('email', 'kepsek.tpa@putraharapan.id')->firstOrFail();
         $this->assertTrue($created->aktif);
-        $this->assertTrue(AuditLog::query()->where('aksi', 'akun.dibuat')->where('pengguna_id', $ketuaSdm->id)->exists());
+        $this->assertTrue(AuditLog::query()->where('aksi', 'akun.dibuat')->where('pengguna_id', $admin->id)->exists());
 
-        // Nonaktifkan akun baru -> tidak dapat masuk (FR-04)
+        // Nonaktifkan akun baru -> tidak dapat masuk
         $this->patch("/pengguna-audit/pengguna/{$created->id}/status")->assertRedirect();
         $this->assertFalse($created->fresh()->aktif);
         $this->assertTrue(AuditLog::query()->where('aksi', 'akun.status_diubah')->exists());
 
         // Tidak boleh menonaktifkan akun sendiri
-        $this->patch("/pengguna-audit/pengguna/{$ketuaSdm->id}/status")
+        $this->patch("/pengguna-audit/pengguna/{$admin->id}/status")
             ->assertSessionHasErrors('aktif');
 
         // Verifikasi akun yang dinonaktifkan gagal login
         $this->post('/logout');
         $this->from('/login')
             ->post('/login', [
-                'email' => 'kepsek.tk@putraharapan.id',
+                'email' => 'kepsek.tpa@putraharapan.id',
                 'password' => 'rahasia123',
             ])
             ->assertRedirect('/login')

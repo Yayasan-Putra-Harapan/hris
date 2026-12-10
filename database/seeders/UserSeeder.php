@@ -23,7 +23,15 @@ class UserSeeder extends Seeder
 
         $accounts = [
             [
-                'name' => 'Ketua SDM Yayasan',
+                'name' => 'Admin HRIS Yayasan',
+                'email' => 'admin@putraharapan.id',
+                'password' => 'password123',
+                'peran' => UserRole::ADMIN,
+                'jenjang_id' => null,
+                'aktif' => true,
+            ],
+            [
+                'name' => 'SDM Yayasan',
                 'email' => 'sdm@putraharapan.id',
                 'password' => 'password123',
                 'peran' => UserRole::KETUA_SDM,
@@ -39,7 +47,23 @@ class UserSeeder extends Seeder
                 'aktif' => true,
             ],
             [
-                'name' => 'Kepala Sekolah SD',
+                'name' => 'SDM / Kepsek PG',
+                'email' => 'kepsek.pg@putraharapan.id',
+                'password' => 'password123',
+                'peran' => UserRole::KEPALA_SEKOLAH,
+                'jenjang_id' => $jenjangMap->get('PG')?->id,
+                'aktif' => true,
+            ],
+            [
+                'name' => 'SDM / Kepsek TK',
+                'email' => 'kepsek.tk@putraharapan.id',
+                'password' => 'password123',
+                'peran' => UserRole::KEPALA_SEKOLAH,
+                'jenjang_id' => $jenjangMap->get('TK')?->id,
+                'aktif' => true,
+            ],
+            [
+                'name' => 'SDM / Kepsek SD',
                 'email' => 'kepsek.sd@putraharapan.id',
                 'password' => 'password123',
                 'peran' => UserRole::KEPALA_SEKOLAH,
@@ -47,7 +71,7 @@ class UserSeeder extends Seeder
                 'aktif' => true,
             ],
             [
-                'name' => 'Kepala Sekolah SMP',
+                'name' => 'SDM / Kepsek SMP',
                 'email' => 'kepsek.smp@putraharapan.id',
                 'password' => 'password123',
                 'peran' => UserRole::KEPALA_SEKOLAH,
@@ -55,7 +79,7 @@ class UserSeeder extends Seeder
                 'aktif' => true,
             ],
             [
-                'name' => 'Kepala Sekolah SMA',
+                'name' => 'SDM / Kepsek SMA',
                 'email' => 'kepsek.sma@putraharapan.id',
                 'password' => 'password123',
                 'peran' => UserRole::KEPALA_SEKOLAH,
@@ -63,14 +87,17 @@ class UserSeeder extends Seeder
                 'aktif' => true,
             ],
             [
-                'name' => 'Akun Nonaktif (Uji FR-04)',
-                'email' => 'nonaktif@putraharapan.id',
+                'name' => 'SDM / Kepsek Boarding',
+                'email' => 'kepsek.boarding@putraharapan.id',
                 'password' => 'password123',
                 'peran' => UserRole::KEPALA_SEKOLAH,
-                'jenjang_id' => $jenjangMap->get('TK')?->id,
-                'aktif' => false,
+                'jenjang_id' => $jenjangMap->get('BOARDING')?->id,
+                'aktif' => true,
             ],
         ];
+
+        // Bersihkan akun nonaktif uji lama agar daftar pengguna tetap rapi.
+        User::query()->where('email', 'nonaktif@putraharapan.id')->delete();
 
         foreach ($accounts as $account) {
             User::updateOrCreate(
