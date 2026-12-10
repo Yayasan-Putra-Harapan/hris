@@ -13,6 +13,13 @@ use Inertia\Response;
 
 class AuthController extends Controller
 {
+    public function home(): RedirectResponse
+    {
+        return Auth::check()
+            ? redirect()->route('dashboard')
+            : redirect()->route('login');
+    }
+
     public function showLogin(): Response
     {
         return Inertia::render('Auth/Login');
