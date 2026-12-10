@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Jenjang;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,11 +15,19 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class AuthController extends Controller
 {
-    public function home(): RedirectResponse
+    public function home(): Response
     {
-        return Auth::check()
-            ? redirect()->route('dashboard')
-            : redirect()->route('login');
+        $ssoConfigured = trim((string) config('services.sso.client_id')) !== ''
+            && trim((string) config('services.sso.client_secret')) !== '';
+
+        return Inertia::render('Landing', [
+            'ssoEnabled' => $ssoConfigured,
+            'ssoBaseUrl' => (string) config('services.sso.base_url'),
+            'jenjangList' => Jenjang::query()
+                ->where('aktif', true)
+                ->orderBy('id')
+                ->get(['id', 'kode', 'nama']),
+        ]);
     }
 
     public function showLogin(): Response

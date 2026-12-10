@@ -21,9 +21,18 @@ class AuthAndAccessControlTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
+    public function test_public_landing_page_is_accessible_without_login(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Landing')
+                ->has('jenjangList')
+            );
+    }
+
     public function test_internal_pages_require_authentication(): void
     {
-        $this->get('/')->assertRedirect('/login');
         $this->get('/dashboard')->assertRedirect('/login');
         $this->get('/pelamar')->assertRedirect('/login');
         $this->get('/pegawai')->assertRedirect('/login');
