@@ -7,6 +7,7 @@ use App\Models\Jenjang;
 use App\Models\KontrakSk;
 use App\Models\Pegawai;
 use App\Models\Pelatihan;
+use App\Models\RiwayatJabatan;
 use App\Models\RiwayatPelanggaran;
 use App\Models\Sertifikasi;
 use App\Models\User;
@@ -371,5 +372,88 @@ class RiwayatKepegawaianTest extends TestCase
                     $this->assertSame('SMP', $opt['jenjang_kode']);
                 }
             });
+    }
+
+    public function test_jabatan_struktural_crud_active_holder_and_auto_close_previous_position(): void
+    {
+        $ketuaSdm = User::query()->where('email', 'sdm@putraharapan.id')->firstOrFail();
+        $kepsekSd = User::query()->where('email', 'kepsek.sd@putraharapan.id')->firstOrFail();
+        $jenjangSd = Jenjang::query()->where('kode', 'SD')->firstOrFail();
+        $pegawaiSd = Pegawai::query()->where('rujukan_master_id', 1001)->firstOrFail();
+
+        // Kepala Sekolah boleh melihat jabatan jenjangnya, tetapi ditolak 403 menambah/mengubah master jabatan
+        $this->actingAs($kepsekSd)->get('/jabatan')->assertOk();
+        $this->actingAs($kepsekSd)->post('/jabatan', [
+            'jenjang_id' => $jenjangSd->id,
+            'nama' => 'Jabatan Tidak Sah',
+        ])->assertForbidden();
+
+        // Ketua SDM menambahkan jabatan struktural baru
+        $this->actingAs($ketuaSdm)
+            ->post('/jabatan', [
+                'jenjang_id' => $jenjangSd->id,
+                'nama' => 'Koordinator Tahfidz SD',
+                'is_kepala_sekolah' => false,
+                'aktif' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $jabatanBaru = Jabatan::query()
+            ->where('jenjang_id', $jenjangSd->id)
+            ->where('nama', 'Koordinator Tahfidz SD')
+            ->firstOrFail();
+
+        // Ketua SDM juga dapat mengubah nama/status jabatan
+        $this->actingAs($ketuaSdm)
+            ->put("/jabatan/{$jabatanBaru->id}", [
+                'jenjang_id' => $jenjangSd->id,
+                'nama' => 'Koordinator Tahfidz & Al-Quran SD',
+                'is_kepala_sekolah' => false,
+                'aktif' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $jabatanLama = Jabatan::query()
+            ->where('jenjang_id', $jenjangSd->id)
+            ->where('id', '!=', $jabatanBaru->id)
+            ->firstOrFail();
+
+        // Bersihkan riwayat jabatan pegawai SD agar transisi terukur bersih
+        RiwayatJabatan::query()->where('pegawai_id', $pegawaiSd->id)->delete();
+
+        $riwayatAwal = RiwayatJabatan::create([
+            'pegawai_id' => $pegawaiSd->id,
+            'jabatan_baru_id' => $jabatanLama->id,
+            'jenis_perubahan' => 'pengangkatan',
+            'tanggal_efektif' => '2025-07-01',
+            'tanggal_selesai' => null,
+        ]);
+
+        // Promosi ke jabatan baru dengan akhiri_jabatan_lama = true -> jabatan lama otomatis ditutup H-1
+        $this->actingAs($ketuaSdm)
+            ->post("/pegawai/{$pegawaiSd->id}/riwayat-jabatan", [
+                'jabatan_lama_id' => $jabatanLama->id,
+                'jabatan_baru_id' => $jabatanBaru->id,
+                'jenis_perubahan' => 'promosi',
+                'tanggal_efektif' => '2026-07-01',
+                'akhiri_jabatan_lama' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('2026-06-30', $riwayatAwal->fresh()->tanggal_selesai?->format('Y-m-d'));
+        $this->assertSame($jabatanBaru->id, $pegawaiSd->fresh()->currentJabatan()?->jabatan_baru_id);
+
+        // Filter daftar pegawai berdasarkan jabatan_id menampilkan pegawai tersebut
+        $this->actingAs($ketuaSdm)
+            ->get("/pegawai?jabatan_id={$jabatanBaru->id}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('pegawaiList', 1)
+                ->where('pegawaiList.0.id', $pegawaiSd->id)
+                ->where('pegawaiList.0.jabatan_aktif.0.nama', 'Koordinator Tahfidz & Al-Quran SD')
+            );
     }
 }

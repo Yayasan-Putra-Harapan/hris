@@ -42,6 +42,7 @@ class PegawaiController extends Controller
         $statusFilter = trim((string) $request->string('status'));
         $kategoriFilter = trim((string) $request->string('kategori'));
         $mapelFilter = trim((string) $request->string('mapel'));
+        $jabatanFilter = trim((string) $request->string('jabatan_id'));
         $statusAktifFilter = trim((string) $request->string('keaktifan'));
         $tampilkanArsip = $user->canArchive() && $request->boolean('arsip');
 
@@ -50,6 +51,7 @@ class PegawaiController extends Controller
                 'jenjang',
                 'pengakhiranKerja',
                 'kontrakSk' => fn ($q) => $q->aktif()->where('status', 'aktif')->whereNotNull('tanggal_berakhir')->orderBy('tanggal_berakhir'),
+                'riwayatJabatan' => fn ($q) => $q->aktif()->with('jabatanBaru.jenjang')->orderByDesc('tanggal_efektif')->orderByDesc('id'),
             ])
             ->forUser($user);
 
@@ -169,6 +171,18 @@ class PegawaiController extends Controller
                     }
                 }
 
+                $jabatanAktifList = $pegawai->pengakhiranKerja === null && $pegawai->diarsipkan_pada === null
+                    ? $pegawai->activeJabatanList()
+                        ->map(fn (RiwayatJabatan $rj) => [
+                            'id' => (int) $rj->jabatan_baru_id,
+                            'nama' => $rj->jabatanBaru?->nama ?? '-',
+                            'tanggal_efektif' => $rj->tanggal_efektif?->format('Y-m-d'),
+                        ])
+                        ->unique('id')
+                        ->values()
+                        ->all()
+                    : [];
+
                 return [
                     'id' => $pegawai->id,
                     'rujukan_master_id' => $pegawai->rujukan_master_id,
@@ -179,6 +193,7 @@ class PegawaiController extends Controller
                     'is_nonaktif' => $pegawai->pengakhiranKerja !== null,
                     'pengakhiran_jenis' => $pegawai->pengakhiranKerja?->jenis,
                     'kontrak_alert' => $kontrakAlert,
+                    'jabatan_aktif' => $jabatanAktifList,
                     'jenjang' => [
                         'id' => $pegawai->jenjang->id,
                         'kode' => $pegawai->jenjang->kode,
@@ -197,7 +212,23 @@ class PegawaiController extends Controller
                     ] : null,
                 ];
             })
-            ->filter(function (array $row) use ($search, $kategoriFilter, $mapelFilter): bool {
+            ->filter(function (array $row) use ($search, $kategoriFilter, $mapelFilter, $jabatanFilter): bool {
+                if ($jabatanFilter === 'ada') {
+                    if ($row['jabatan_aktif'] === []) {
+                        return false;
+                    }
+                } elseif ($jabatanFilter === 'tanpa') {
+                    if ($row['jabatan_aktif'] !== []) {
+                        return false;
+                    }
+                } elseif ($jabatanFilter !== '' && ctype_digit($jabatanFilter)) {
+                    $targetJabatanId = (int) $jabatanFilter;
+                    $hasJabatan = collect($row['jabatan_aktif'])->contains('id', $targetJabatanId);
+                    if (! $hasJabatan) {
+                        return false;
+                    }
+                }
+
                 if ($kategoriFilter !== '') {
                     $kategori = $row['master']['kategori'] ?? null;
                     if ($kategoriFilter === 'guru' && ! in_array($kategori, ['guru', 'guru_dan_karyawan'], true)) {
@@ -233,15 +264,32 @@ class PegawaiController extends Controller
                 $needle = mb_strtolower($search);
                 $rolesText = mb_strtolower(implode(' ', $row['master']['roles'] ?? []));
                 $mapelText = mb_strtolower(implode(' ', $row['master']['mapel_diampu'] ?? []));
+                $jabatanText = mb_strtolower(implode(' ', array_column($row['jabatan_aktif'], 'nama')));
 
                 return str_contains((string) $row['rujukan_master_id'], $needle)
                     || str_contains(mb_strtolower((string) ($row['master']['nama'] ?? '')), $needle)
                     || str_contains(mb_strtolower((string) ($row['master']['nip'] ?? '')), $needle)
                     || str_contains($rolesText, $needle)
                     || str_contains($mapelText, $needle)
+                    || str_contains($jabatanText, $needle)
                     || str_contains(mb_strtolower($row['jenjang']['kode']), $needle);
             })
             ->values();
+
+        $jabatanOptions = Jabatan::query()
+            ->with('jenjang')
+            ->where('aktif', true)
+            ->when(! $user->hasAllJenjangAccess(), fn ($q) => $q->where('jenjang_id', $user->jenjang_id))
+            ->orderBy('jenjang_id')
+            ->orderByDesc('is_kepala_sekolah')
+            ->orderBy('nama')
+            ->get()
+            ->map(fn (Jabatan $j) => [
+                'id' => $j->id,
+                'label' => "[{$j->jenjang->kode}] {$j->nama}",
+            ])
+            ->values()
+            ->all();
 
         return Inertia::render('Pegawai/Index', [
             'pegawaiList' => $pegawaiList,
@@ -249,6 +297,7 @@ class PegawaiController extends Controller
                 ? Jenjang::query()->orderBy('id')->get(['id', 'kode', 'nama'])
                 : Jenjang::query()->where('id', $user->jenjang_id)->get(['id', 'kode', 'nama']),
             'mapelOptions' => $mapelOptions,
+            'jabatanOptions' => $jabatanOptions,
             'pendidikanOptions' => ['S3', 'S2', 'S1', 'D3', 'SMA/MA/SMK/MAK'],
             'availableMasterEmployees' => $availableMasterEmployees,
             'filters' => [
@@ -257,6 +306,7 @@ class PegawaiController extends Controller
                 'status' => $statusFilter,
                 'kategori' => $kategoriFilter,
                 'mapel' => $mapelFilter,
+                'jabatan_id' => $jabatanFilter,
                 'keaktifan' => $statusAktifFilter,
                 'arsip' => $tampilkanArsip,
             ],
@@ -573,6 +623,18 @@ class PegawaiController extends Controller
             ],
             'master' => $master,
             'metrics' => $metricsService->summarize($pegawai),
+            'jabatanAktif' => $pegawai->pengakhiranKerja === null && $pegawai->diarsipkan_pada === null
+                ? $pegawai->activeJabatanList()
+                    ->map(fn (RiwayatJabatan $rj) => [
+                        'id' => (int) $rj->jabatan_baru_id,
+                        'nama' => $rj->jabatanBaru?->nama ?? '-',
+                        'jenjang_kode' => $rj->jabatanBaru?->jenjang?->kode ?? $pegawai->jenjang->kode,
+                        'tanggal_efektif' => $rj->tanggal_efektif?->format('Y-m-d'),
+                    ])
+                    ->unique('id')
+                    ->values()
+                    ->all()
+                : [],
             'kontrakSkList' => $pegawai->kontrakSk->map(fn (KontrakSk $sk) => [
                 'id' => $sk->id,
                 'nomor_sk' => $sk->nomor_sk,
@@ -727,6 +789,17 @@ class PegawaiController extends Controller
             ],
             'master' => $master?->toArray(),
             'metrics' => $metricsService->summarize($pegawai),
+            'jabatanAktif' => $pegawai->pengakhiranKerja === null && $pegawai->diarsipkan_pada === null
+                ? $pegawai->activeJabatanList()
+                    ->map(fn (RiwayatJabatan $rj) => [
+                        'id' => (int) $rj->jabatan_baru_id,
+                        'nama' => $rj->jabatanBaru?->nama ?? '-',
+                        'tanggal_efektif' => $rj->tanggal_efektif?->format('Y-m-d'),
+                    ])
+                    ->unique('id')
+                    ->values()
+                    ->all()
+                : [],
             'guruMapelList' => $guruMapelList,
             'kontrakSkList' => $pegawai->kontrakSk->map(fn (KontrakSk $sk) => [
                 'id' => $sk->id,

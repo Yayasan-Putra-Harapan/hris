@@ -75,12 +75,14 @@ export default function RiwayatJabatanTab({
         tanggal_selesai: '',
         sk_id: '',
         keterangan: '',
+        akhiri_jabatan_lama: true,
     });
 
     const openCreate = () => {
         setEditing(null);
+        const latestActive = items.find((it) => it.jabatan_baru_id !== null && !it.tanggal_selesai);
         form.setData({
-            jabatan_lama_id: '',
+            jabatan_lama_id: latestActive?.jabatan_baru_id ? String(latestActive.jabatan_baru_id) : '',
             jabatan_baru_id: '',
             unit_lama: '',
             unit_baru: '',
@@ -89,6 +91,7 @@ export default function RiwayatJabatanTab({
             tanggal_selesai: '',
             sk_id: '',
             keterangan: '',
+            akhiri_jabatan_lama: true,
         });
         setOpenForm(true);
     };
@@ -105,6 +108,7 @@ export default function RiwayatJabatanTab({
             tanggal_selesai: item.tanggal_selesai ?? '',
             sk_id: item.sk_id ? String(item.sk_id) : '',
             keterangan: item.keterangan ?? '',
+            akhiri_jabatan_lama: false,
         });
         setOpenForm(true);
     };
@@ -325,6 +329,20 @@ export default function RiwayatJabatanTab({
                                     onChange={(e) => form.setData('keterangan', e.target.value)}
                                 />
                             </div>
+                            {!editing && (
+                                <label className="flex cursor-pointer items-start gap-2 rounded-md border bg-muted/40 p-2.5 text-xs sm:col-span-2">
+                                    <input
+                                        type="checkbox"
+                                        className="mt-0.5 h-4 w-4 rounded border-input"
+                                        checked={form.data.akhiri_jabatan_lama}
+                                        onChange={(e) => form.setData('akhiri_jabatan_lama', e.target.checked)}
+                                    />
+                                    <span>
+                                        Akhiri masa jabatan struktural aktif sebelumnya secara otomatis (hapus centang
+                                        bila merangkap jabatan).
+                                    </span>
+                                </label>
+                            )}
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setOpenForm(false)}>

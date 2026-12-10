@@ -14,6 +14,7 @@ use App\Services\AuditLogService;
 use App\Services\MasterData\Contracts\EmployeeMasterWriter;
 use App\Services\MasterData\Contracts\EmployeeReferenceReader;
 use App\Services\MasterData\Exceptions\MdmApiException;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -291,14 +292,45 @@ class RiwayatKepegawaianController extends Controller
                 Rule::exists('kontrak_sk', 'id')->where('pegawai_id', $pegawai->id),
             ],
             'keterangan' => ['nullable', 'string', 'max:500'],
+            'akhiri_jabatan_lama' => ['nullable', 'boolean'],
         ], [
             'jenis_perubahan.required' => 'Jenis perubahan wajib dipilih.',
             'tanggal_efektif.required' => 'Tanggal efektif wajib diisi.',
         ]);
 
-        $pegawai->riwayatJabatan()->create($validated);
+        $closePrevious = (bool) ($validated['akhiri_jabatan_lama'] ?? false);
+        unset($validated['akhiri_jabatan_lama']);
 
-        return back()->with('success', 'Riwayat mutasi / promosi jabatan berhasil ditambahkan.');
+        $created = $pegawai->riwayatJabatan()->create($validated);
+
+        $closedNote = '';
+        if ($closePrevious) {
+            $efektifBaru = Carbon::parse($validated['tanggal_efektif'])->startOfDay();
+            $tanggalTutupDefault = $efektifBaru->copy()->subDay();
+
+            $previousActive = $pegawai->riwayatJabatan()
+                ->aktif()
+                ->where('id', '!=', $created->id)
+                ->whereNotNull('jabatan_baru_id')
+                ->whereNull('tanggal_selesai')
+                ->get();
+
+            $closedCount = 0;
+            foreach ($previousActive as $prev) {
+                $tanggalTutup = $prev->tanggal_efektif !== null && $tanggalTutupDefault->lt($prev->tanggal_efektif)
+                    ? $prev->tanggal_efektif->format('Y-m-d')
+                    : $tanggalTutupDefault->format('Y-m-d');
+
+                $prev->update(['tanggal_selesai' => $tanggalTutup]);
+                $closedCount++;
+            }
+
+            if ($closedCount > 0) {
+                $closedNote = " {$closedCount} masa jabatan sebelumnya otomatis ditutup.";
+            }
+        }
+
+        return back()->with('success', 'Riwayat mutasi / promosi jabatan berhasil ditambahkan.'.$closedNote);
     }
 
     public function updateRiwayatJabatan(Request $request, Pegawai $pegawai, RiwayatJabatan $riwayatJabatan): RedirectResponse

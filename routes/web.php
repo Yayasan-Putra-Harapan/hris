@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuruMapelController;
+use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\OperasionalSdmController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PendaftaranController;
@@ -39,6 +40,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/plotting-guru', [GuruMapelController::class, 'index'])->name('guru-mapel.index');
     Route::post('/guru-mapel', [GuruMapelController::class, 'store'])->name('guru-mapel.store');
     Route::delete('/guru-mapel/{guruMapelId}', [GuruMapelController::class, 'destroy'])->name('guru-mapel.destroy');
+
+    // Daftar & Pengelolaan Jabatan Struktural Sekolah (HRIS)
+    Route::get('/jabatan', [JabatanController::class, 'index'])->name('jabatan.index');
+    Route::post('/jabatan', [JabatanController::class, 'store'])->name('jabatan.store');
+    Route::put('/jabatan/{jabatan}', [JabatanController::class, 'update'])->name('jabatan.update');
 
     // Menu Operasional SDM Lintas Pegawai (FR-12 s.d. FR-17)
     Route::get('/kontrak-sk', [OperasionalSdmController::class, 'kontrakSk'])->name('operasional.kontrak-sk');

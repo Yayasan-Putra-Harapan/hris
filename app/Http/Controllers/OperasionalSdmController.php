@@ -50,12 +50,16 @@ class OperasionalSdmController extends Controller
 
     /**
      * @param  array<int, string>  $masterNameMap
-     * @return list<array{id: int, rujukan_master_id: int, nama: string, jenjang_id: int, jenjang_kode: string, status_kepegawaian: string, is_nonaktif: bool}>
+     * @return list<array{id: int, rujukan_master_id: int, nama: string, jenjang_id: int, jenjang_kode: string, status_kepegawaian: string, is_nonaktif: bool, jabatan_aktif_id: int|null, jabatan_aktif_nama: string|null}>
      */
     private function buildPegawaiOptions(User $user, array $masterNameMap, bool $onlyWithoutPengakhiran = false): array
     {
         $query = Pegawai::query()
-            ->with(['jenjang', 'pengakhiranKerja'])
+            ->with([
+                'jenjang',
+                'pengakhiranKerja',
+                'riwayatJabatan' => fn ($q) => $q->aktif()->with('jabatanBaru.jenjang')->orderByDesc('tanggal_efektif')->orderByDesc('id'),
+            ])
             ->forUser($user)
             ->aktif()
             ->orderBy('jenjang_id')
@@ -68,6 +72,7 @@ class OperasionalSdmController extends Controller
         return $query->get()
             ->map(function (Pegawai $p) use ($masterNameMap): array {
                 $nama = $masterNameMap[$p->rujukan_master_id] ?? "Pegawai Rujukan #{$p->rujukan_master_id}";
+                $currentJab = $p->pengakhiranKerja === null ? $p->currentJabatan() : null;
 
                 return [
                     'id' => $p->id,
@@ -77,6 +82,8 @@ class OperasionalSdmController extends Controller
                     'jenjang_kode' => $p->jenjang->kode,
                     'status_kepegawaian' => $p->status_kepegawaian,
                     'is_nonaktif' => $p->pengakhiranKerja !== null,
+                    'jabatan_aktif_id' => $currentJab?->jabatan_baru_id,
+                    'jabatan_aktif_nama' => $currentJab?->jabatanBaru?->nama,
                 ];
             })
             ->sortBy('nama', SORT_NATURAL | SORT_FLAG_CASE)
