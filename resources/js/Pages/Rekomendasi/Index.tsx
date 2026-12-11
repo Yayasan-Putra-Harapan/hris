@@ -156,13 +156,13 @@ export default function RekomendasiIndex({
     return (
         <AppLayout
             title="Rekomendasi Promosi Jabatan (SAW)"
-            description="Pilih jabatan dan minimal 2 kandidat aktif, periksa tabel rating sebelum dihitung, lalu jalankan perhitungan SAW (FR-26 s.d. FR-31)."
+            description="Pilih jabatan dan minimal 2 kandidat aktif, periksa tabel rating sebelum dihitung, lalu jalankan perhitungan SAW."
         >
             <Head title="Rekomendasi SAW" />
 
             <Alert>
                 <ShieldAlert className="h-4 w-4" />
-                <AlertTitle>Prinsip Produk (BR-06)</AlertTitle>
+                <AlertTitle>Catatan Penting Rekomendasi</AlertTitle>
                 <AlertDescription>
                     Sistem hanya menghasilkan nilai dan peringkat rekomendasi sebagai bahan pertimbangan. Keputusan
                     pengangkatan jabatan dilakukan manusia di luar sistem.
@@ -192,7 +192,7 @@ export default function RekomendasiIndex({
             {/* Langkah 1: Pilih Jabatan & Skema */}
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">1. Pilih Jabatan &amp; Skema Penilaian (FR-26)</CardTitle>
+                    <CardTitle className="text-base">1. Pilih Jabatan &amp; Skema Penilaian</CardTitle>
                     <CardDescription>
                         Menampilkan jabatan yang berada dalam kewenangan perhitungan SAW Anda.
                     </CardDescription>
@@ -258,7 +258,7 @@ export default function RekomendasiIndex({
                     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                         <div>
                             <CardTitle className="text-base">
-                                2. Pilih Kandidat dari Pegawai Aktif (Minimal 2 — BR-01)
+                                2. Pilih Kandidat dari Pegawai Aktif (Minimal 2)
                             </CardTitle>
                             <CardDescription>
                                 Hanya pegawai aktif (tidak diarsipkan &amp; tidak tercatat pengakhiran kerja) dalam
@@ -333,7 +333,7 @@ export default function RekomendasiIndex({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             {pickedIds.length < 2 && (
                                 <span className="text-xs text-destructive">
-                                    Pilih minimal 2 kandidat untuk memeriksa tabel rating dan menjalankan SAW (BR-01).
+                                    Pilih minimal 2 kandidat untuk memeriksa tabel rating dan menjalankan SAW.
                                 </span>
                             )}
                             <Button
@@ -344,21 +344,21 @@ export default function RekomendasiIndex({
                                 className="ml-auto"
                             >
                                 <Eye className="h-4 w-4" />
-                                Periksa Tabel Rating Sebelum Dihitung (FR-27)
+                                Periksa Tabel Rating Sebelum Dihitung
                             </Button>
                         </div>
                     </CardContent>
                 </Card>
             )}
 
-            {/* Langkah 3: Tabel Rating & Validasi Kelengkapan (FR-27, FR-28) */}
+            {/* Langkah 3: Tabel Rating & Validasi Kelengkapan */}
             {preview && skema && (
                 <Card>
                     <CardHeader>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <CardTitle className="text-base">
-                                    3. Pratinjau Tabel Rating &amp; Kelengkapan Data (FR-27, FR-28)
+                                    3. Pratinjau Tabel Rating &amp; Kelengkapan Data
                                 </CardTitle>
                                 <CardDescription>
                                     Nilai rating diambil otomatis dari data operasional &amp; riwayat HRIS.
@@ -380,7 +380,7 @@ export default function RekomendasiIndex({
                         {!preview.all_complete && (
                             <Alert variant="destructive">
                                 <AlertTriangle className="h-4 w-4" />
-                                <AlertTitle>Perhitungan Tidak Dapat Dijalankan (FR-28)</AlertTitle>
+                                <AlertTitle>Perhitungan Tidak Dapat Dijalankan</AlertTitle>
                                 <AlertDescription>
                                     Terdapat kandidat dengan data yang belum lengkap atau tidak cocok dengan tingkat
                                     sub-kriteria. Lengkapi data pegawai terkait atau hapus centang kandidat tersebut.
@@ -488,7 +488,7 @@ export default function RekomendasiIndex({
                         <DialogDescription>
                             Perhitungan akan dijalankan untuk <strong>{pickedIds.length} kandidat</strong> dan
                             disimpan sebagai <strong>salinan tetap (snapshot)</strong> bersama bobot dan nilai rating
-                            saat ini (FR-31, BR-07). Lanjutkan?
+                            saat ini. Lanjutkan?
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

@@ -63,9 +63,27 @@ class JabatanController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        $canManage = $user->aktif && $user->canManageMasterResources();
+        $canAssign = $user->aktif && $user->canManageOperational();
+
+        // Muat daftar pegawai aktif dalam kewenangan user untuk dialog "Tetapkan Pegawai"
+        $activeEmployees = $canAssign
+            ? Pegawai::query()
+                ->forUser($user)
+                ->kandidatAktif()
+                ->with([
+                    'jenjang',
+                    'riwayatJabatan' => fn ($q) => $q->aktif()->with('jabatanBaru'),
+                    'kontrakSk' => fn ($q) => $q->aktif()->orderByDesc('tanggal_mulai')->orderByDesc('id'),
+                ])
+                ->orderBy('jenjang_id')
+                ->orderBy('id')
+                ->get()
+            : collect();
+
         $masterNameMap = [];
         $mdmError = null;
-        if ($activeRiwayat->isNotEmpty()) {
+        if ($activeRiwayat->isNotEmpty() || $activeEmployees->isNotEmpty()) {
             try {
                 $employees = $user->hasAllJenjangAccess()
                     ? $referenceReader->allEmployees()
@@ -107,10 +125,33 @@ class JabatanController extends Controller
             'pemegang_aktif' => $holdersByJabatan[$j->id] ?? [],
         ])->values()->all();
 
-        $canManage = $user->aktif && $user->canManageMasterResources();
+        $pegawaiOptions = $activeEmployees
+            ->map(function (Pegawai $p) use ($masterNameMap, $today): array {
+                $current = $p->currentJabatan($today);
+
+                return [
+                    'id' => $p->id,
+                    'nama' => $masterNameMap[$p->rujukan_master_id] ?? "Pegawai Rujukan #{$p->rujukan_master_id}",
+                    'jenjang_id' => $p->jenjang_id,
+                    'jenjang_kode' => $p->jenjang->kode,
+                    'jabatan_aktif_id' => $current?->jabatan_baru_id,
+                    'jabatan_aktif_nama' => $current?->jabatanBaru?->nama,
+                    'sk_options' => $p->kontrakSk
+                        ->map(fn ($sk) => [
+                            'id' => $sk->id,
+                            'label' => "{$sk->nomor_sk} ({$sk->jenis})",
+                        ])
+                        ->values()
+                        ->all(),
+                ];
+            })
+            ->sortBy([['jenjang_kode', 'asc'], ['nama', 'asc']])
+            ->values()
+            ->all();
 
         return Inertia::render('Jabatan/Index', [
             'items' => $items,
+            'pegawaiOptions' => $pegawaiOptions,
             'jenjangList' => $user->hasAllJenjangAccess()
                 ? Jenjang::query()->where('aktif', true)->orderBy('id')->get(['id', 'kode', 'nama'])
                 : Jenjang::query()->where('id', $user->jenjang_id)->get(['id', 'kode', 'nama']),
@@ -121,6 +162,7 @@ class JabatanController extends Controller
             'mdmError' => $mdmError,
             'abilities' => [
                 'can_manage' => $canManage,
+                'can_assign' => $canAssign,
             ],
         ]);
     }

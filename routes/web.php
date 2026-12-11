@@ -113,8 +113,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::put('/target-peningkatan/{targetPeningkatan}', [RiwayatKepegawaianController::class, 'updateTarget'])->name('target.update');
         Route::post('/target-peningkatan/{targetPeningkatan}/arsip', [RiwayatKepegawaianController::class, 'archiveTarget'])->name('target.archive');
 
-        // FR-17: Pengakhiran Hubungan Kerja (1:1)
+        // FR-17: Pengakhiran Hubungan Kerja (1:1 — khusus SDM Yayasan & Admin)
         Route::post('/pengakhiran', [RiwayatKepegawaianController::class, 'storePengakhiran'])->name('pengakhiran.store');
+        Route::get('/pengakhiran/berkas', [RiwayatKepegawaianController::class, 'downloadPengakhiran'])->name('pengakhiran.download');
+        Route::delete('/pengakhiran', [RiwayatKepegawaianController::class, 'cancelPengakhiran'])->name('pengakhiran.cancel');
     });
 
     // Modul Skema Jabatan & Pembobotan SAW (FR-20 s.d. FR-25)

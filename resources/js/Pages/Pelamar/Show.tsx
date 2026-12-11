@@ -293,7 +293,7 @@ export default function PelamarShow({
                                 <DialogTitle>Konfirmasi Pengarsipan</DialogTitle>
                                 <DialogDescription>
                                     Data pelamar <strong>{pendaftaran.nama_pelamar}</strong> akan dipindahkan ke arsip
-                                    (tidak dihapus permanen) dan tidak lagi tampil di daftar aktif (FR-19).
+                                    (tidak dihapus permanen) dan tidak lagi tampil di daftar aktif.
                                 </DialogDescription>
                             </DialogHeader>
                             <DialogFooter>
@@ -379,7 +379,7 @@ export default function PelamarShow({
                         <CardHeader>
                             <CardTitle className="text-base">Berkas Persyaratan (Privat)</CardTitle>
                             <CardDescription>
-                                Berkas hanya dapat diunduh oleh peran berwenang pada jenjang terkait (NFR-02).
+                                Berkas hanya dapat diunduh oleh peran berwenang pada jenjang terkait.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -418,7 +418,7 @@ export default function PelamarShow({
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base">
                                 <Clock className="h-4 w-4" />
-                                Riwayat Perubahan Status (FR-09)
+                                Riwayat Perubahan Status
                             </CardTitle>
                             <CardDescription>Setiap perubahan status tercatat bersama pelaku dan waktu.</CardDescription>
                         </CardHeader>
@@ -593,7 +593,7 @@ export default function PelamarShow({
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2 text-base">
                                     <UserCheck className="h-4 w-4" />
-                                    Jadikan Pegawai (FR-10)
+                                    Jadikan Pegawai
                                 </CardTitle>
                                 <CardDescription>
                                     Pendidikan terakhir (<strong>{pendaftaran.pendidikan_terakhir}</strong>) dan jenjang

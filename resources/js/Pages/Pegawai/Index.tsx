@@ -264,7 +264,7 @@ export default function PegawaiIndex({
     return (
         <AppLayout
             title="Data Pegawai Operasional"
-            description="Data operasional kepegawaian HRIS yang terhubung ke identitas Master Data lewat rujukan_master_id (FR-11, FR-19)."
+            description="Data operasional kepegawaian HRIS yang terhubung ke identitas Master Data Yayasan."
         >
             <Head title="Pegawai Operasional" />
 

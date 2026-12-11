@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, Eye, Plus, Search } from 'lucide-react';
+import { AlertTriangle, Download, Eye, FileCheck2, Plus, RotateCcw, Search, ShieldAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -34,7 +34,10 @@ interface PengakhiranRow {
     jenjang_kode: string;
     jenis: string;
     tanggal: string;
+    nomor_sk: string | null;
     keterangan: string | null;
+    nama_berkas_asli: string | null;
+    has_berkas: boolean;
     pencatat: string;
 }
 
@@ -50,6 +53,7 @@ interface PengakhiranPageProps {
     mdmError: string | null;
     abilities: {
         can_create: boolean;
+        can_cancel: boolean;
     };
 }
 
@@ -65,12 +69,26 @@ export default function OperasionalPengakhiranKerja({
     const [jenjangId, setJenjangId] = useState(filters.jenjang_id ? String(filters.jenjang_id) : '');
     const [jenis, setJenis] = useState(filters.jenis);
     const [openCreate, setOpenCreate] = useState(false);
+    const [cancelTarget, setCancelTarget] = useState<PengakhiranRow | null>(null);
 
-    const form = useForm({
+    const form = useForm<{
+        pegawai_id: string;
+        jenis: string;
+        tanggal: string;
+        nomor_sk: string;
+        keterangan: string;
+        berkas: File | null;
+    }>({
         pegawai_id: pegawaiOptions[0] ? String(pegawaiOptions[0].id) : '',
         jenis: 'pensiun',
         tanggal: new Date().toISOString().slice(0, 10),
+        nomor_sk: '',
         keterangan: '',
+        berkas: null,
+    });
+
+    const cancelForm = useForm({
+        alasan: '',
     });
 
     const applyFilter = (overrides: Partial<{ q: string; jenjang_id: string; jenis: string }> = {}) => {
@@ -89,10 +107,23 @@ export default function OperasionalPengakhiranKerja({
         e.preventDefault();
         if (!form.data.pegawai_id) return;
         form.post(`/pegawai/${form.data.pegawai_id}/pengakhiran`, {
+            forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
                 setOpenCreate(false);
-                form.reset('keterangan');
+                form.reset('nomor_sk', 'keterangan', 'berkas');
+            },
+        });
+    };
+
+    const handleCancelSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        if (!cancelTarget) return;
+        cancelForm.delete(`/pegawai/${cancelTarget.pegawai_id}/pengakhiran`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setCancelTarget(null);
+                cancelForm.reset();
             },
         });
     };
@@ -100,7 +131,7 @@ export default function OperasionalPengakhiranKerja({
     return (
         <AppLayout
             title="Pengakhiran Hubungan Kerja"
-            description="Rekap pegawai yang pensiun, mengundurkan diri, meninggal, atau diberhentikan (FR-17)."
+            description="Rekap pegawai yang pensiun, mengundurkan diri, meninggal, atau diberhentikan beserta sinkronisasi status Nonaktif ke MDM."
         >
             <Head title="Pengakhiran Kerja" />
 
@@ -111,13 +142,23 @@ export default function OperasionalPengakhiranKerja({
                 </Alert>
             )}
 
+            {!abilities.can_create && (
+                <Alert>
+                    <ShieldAlert className="h-4 w-4" />
+                    <AlertDescription>
+                        Mode lihat saja: pencatatan dan pembatalan pengakhiran hubungan kerja hanya dilakukan oleh{' '}
+                        <strong>SDM Yayasan</strong> atau <strong>Admin</strong>.
+                    </AlertDescription>
+                </Alert>
+            )}
+
             <Card>
                 <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-4">
                     <div>
                         <CardTitle className="text-base">Daftar Pengakhiran Kerja ({items.length})</CardTitle>
                         <CardDescription>
-                            Pegawai yang tercatat di sini otomatis berstatus nonaktif dan tidak muncul sebagai kandidat
-                            promosi SAW.
+                            Kontrak &amp; jabatan aktif otomatis ditutup, status di Master Data (MDM) diubah menjadi
+                            Nonaktif, dan pegawai dikeluarkan dari kandidat SAW.
                         </CardDescription>
                     </div>
                     {abilities.can_create && pegawaiOptions.length > 0 && (
@@ -136,10 +177,10 @@ export default function OperasionalPengakhiranKerja({
                         className="grid gap-3 md:grid-cols-12"
                     >
                         <div className="relative md:col-span-5">
-                            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
                             <Input
                                 className="pl-9"
-                                placeholder="Cari nama pegawai atau keterangan..."
+                                placeholder="Cari nama pegawai, nomor SK, atau keterangan..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                             />
@@ -193,15 +234,16 @@ export default function OperasionalPengakhiranKerja({
                                     <TableHead>Jenjang</TableHead>
                                     <TableHead>Jenis</TableHead>
                                     <TableHead>Tanggal</TableHead>
+                                    <TableHead>Nomor SK &amp; Berkas</TableHead>
                                     <TableHead>Keterangan</TableHead>
                                     <TableHead>Pencatat</TableHead>
-                                    <TableHead className="text-right">Profil</TableHead>
+                                    <TableHead className="text-right">Aksi</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {items.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
+                                        <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
                                             Belum ada catatan pengakhiran hubungan kerja.
                                         </TableCell>
                                     </TableRow>
@@ -218,17 +260,49 @@ export default function OperasionalPengakhiranKerja({
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="text-xs">{item.tanggal}</TableCell>
-                                            <TableCell className="text-xs">{item.keterangan ?? '—'}</TableCell>
+                                            <TableCell className="text-xs">
+                                                <div className="space-y-1">
+                                                    <div className="font-mono">{item.nomor_sk ?? '—'}</div>
+                                                    {item.has_berkas && (
+                                                        <a
+                                                            href={`/pegawai/${item.pegawai_id}/pengakhiran/berkas`}
+                                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700 hover:underline"
+                                                        >
+                                                            <Download className="h-3 w-3" />
+                                                            Unduh Berkas
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="max-w-[200px] truncate text-xs">
+                                                {item.keterangan ?? '—'}
+                                            </TableCell>
                                             <TableCell className="text-xs text-muted-foreground">
                                                 {item.pencatat}
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                <Button size="sm" variant="outline" asChild>
-                                                    <Link href={`/pegawai/${item.pegawai_id}`}>
-                                                        <Eye className="h-3.5 w-3.5" />
-                                                        Detail
-                                                    </Link>
-                                                </Button>
+                                                <div className="flex items-center justify-end gap-1.5">
+                                                    {abilities.can_cancel && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => {
+                                                                cancelForm.reset();
+                                                                setCancelTarget(item);
+                                                            }}
+                                                            title="Batalkan pengakhiran & aktifkan kembali"
+                                                        >
+                                                            <RotateCcw className="h-3.5 w-3.5" />
+                                                            Aktifkan
+                                                        </Button>
+                                                    )}
+                                                    <Button size="sm" variant="outline" asChild>
+                                                        <Link href={`/pegawai/${item.pegawai_id}`}>
+                                                            <Eye className="h-3.5 w-3.5" />
+                                                            Detail
+                                                        </Link>
+                                                    </Button>
+                                                </div>
                                             </TableCell>
                                         </TableRow>
                                     ))
@@ -239,14 +313,16 @@ export default function OperasionalPengakhiranKerja({
                 </CardContent>
             </Card>
 
+            {/* Dialog Catat Pengakhiran */}
             <Dialog open={openCreate} onOpenChange={setOpenCreate}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-lg">
                     <form onSubmit={handleCreateSubmit} className="space-y-4">
                         <DialogHeader>
                             <DialogTitle>Catat Pengakhiran Hubungan Kerja</DialogTitle>
                             <DialogDescription>
-                                Pencatatan bersifat 1:1 per pegawai dan langsung menonaktifkan pegawai dari kandidat
-                                promosi SAW.
+                                Kontrak &amp; jabatan struktural aktif akan otomatis ditutup, dan status di Master Data
+                                (MDM) diubah menjadi <strong>Nonaktif</strong> (riwayat guru-mapel tetap tersimpan
+                                sebagai histori).
                             </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-3">
@@ -288,10 +364,41 @@ export default function OperasionalPengakhiranKerja({
                                     />
                                 </div>
                             </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <Label>Nomor SK / Surat (Opsional)</Label>
+                                    <Input
+                                        placeholder="Mis. 045/YPH/SK/XII/2026"
+                                        value={form.data.nomor_sk}
+                                        onChange={(e) => form.setData('nomor_sk', e.target.value)}
+                                    />
+                                    {form.errors.nomor_sk && (
+                                        <p className="text-xs text-destructive">{form.errors.nomor_sk}</p>
+                                    )}
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label>Berkas SK (Opsional, maks. 2 MB)</Label>
+                                    <Input
+                                        type="file"
+                                        accept=".pdf,.jpg,.jpeg,.png"
+                                        onChange={(e) => form.setData('berkas', e.target.files?.[0] ?? null)}
+                                    />
+                                    {form.data.berkas && (
+                                        <p className="flex items-center gap-1 text-xs text-emerald-700">
+                                            <FileCheck2 className="h-3.5 w-3.5" />
+                                            {form.data.berkas.name}
+                                        </p>
+                                    )}
+                                    {form.errors.berkas && (
+                                        <p className="text-xs text-destructive">{form.errors.berkas}</p>
+                                    )}
+                                </div>
+                            </div>
                             <div className="space-y-1.5">
                                 <Label>Keterangan</Label>
                                 <Textarea
                                     rows={2}
+                                    placeholder="Catatan tambahan..."
                                     value={form.data.keterangan}
                                     onChange={(e) => form.setData('keterangan', e.target.value)}
                                 />
@@ -303,6 +410,46 @@ export default function OperasionalPengakhiranKerja({
                             </Button>
                             <Button type="submit" variant="destructive" disabled={form.processing}>
                                 {form.processing ? 'Menyimpan...' : 'Simpan Pengakhiran'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Dialog Batalkan / Aktifkan Kembali */}
+            <Dialog open={cancelTarget !== null} onOpenChange={(open) => !open && setCancelTarget(null)}>
+                <DialogContent>
+                    <form onSubmit={handleCancelSubmit} className="space-y-4">
+                        <DialogHeader>
+                            <DialogTitle>Aktifkan Kembali Pegawai</DialogTitle>
+                            <DialogDescription>
+                                Batalkan pengakhiran kerja untuk{' '}
+                                <strong>{cancelTarget?.pegawai_nama ?? 'pegawai ini'}</strong>? Pegawai akan kembali
+                                berstatus aktif di HRIS dan <code>is_aktif = true</code> akan disinkronkan ke Master
+                                Data (MDM).
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="alasan_batal_ops">Alasan Pembatalan / Aktivasi Ulang *</Label>
+                            <Textarea
+                                id="alasan_batal_ops"
+                                rows={3}
+                                placeholder="Mis. Kesalahan pencatatan atau SK pengakhiran dibatalkan Yayasan..."
+                                value={cancelForm.data.alasan}
+                                onChange={(e) => cancelForm.setData('alasan', e.target.value)}
+                                required
+                            />
+                            {cancelForm.errors.alasan && (
+                                <p className="text-xs text-destructive">{cancelForm.errors.alasan}</p>
+                            )}
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setCancelTarget(null)}>
+                                Tutup
+                            </Button>
+                            <Button type="submit" disabled={cancelForm.processing}>
+                                <RotateCcw className="h-4 w-4" />
+                                {cancelForm.processing ? 'Mengaktifkan...' : 'Ya, Aktifkan Kembali'}
                             </Button>
                         </DialogFooter>
                     </form>

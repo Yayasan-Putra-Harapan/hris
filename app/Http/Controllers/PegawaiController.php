@@ -701,7 +701,10 @@ class PegawaiController extends Controller
                 'id' => $pegawai->pengakhiranKerja->id,
                 'jenis' => $pegawai->pengakhiranKerja->jenis,
                 'tanggal' => $pegawai->pengakhiranKerja->tanggal?->format('Y-m-d'),
+                'nomor_sk' => $pegawai->pengakhiranKerja->nomor_sk,
                 'keterangan' => $pegawai->pengakhiranKerja->keterangan,
+                'nama_berkas_asli' => $pegawai->pengakhiranKerja->nama_berkas_asli,
+                'has_berkas' => $pegawai->pengakhiranKerja->lokasi_berkas !== null,
                 'pencatat' => $pegawai->pengakhiranKerja->pencatat?->name ?? 'Sistem',
             ] : null,
             'jabatanOptions' => $jabatanOptions,
@@ -718,6 +721,7 @@ class PegawaiController extends Controller
                 'can_update' => $user->can('update', $pegawai) && $pegawai->diarsipkan_pada === null,
                 'can_edit_biodata' => $user->can('updateBiodata', $pegawai) && $pegawai->diarsipkan_pada === null,
                 'can_archive' => $user->can('archive', $pegawai) && $pegawai->diarsipkan_pada === null,
+                'can_terminate' => $user->can('terminate', $pegawai) && $pegawai->diarsipkan_pada === null,
             ],
         ]);
     }

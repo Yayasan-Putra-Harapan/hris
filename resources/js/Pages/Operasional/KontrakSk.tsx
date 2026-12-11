@@ -173,7 +173,7 @@ export default function OperasionalKontrakSk({
     return (
         <AppLayout
             title="Kontrak & SK"
-            description="Rekap kontrak kerja & Surat Keputusan seluruh pegawai sesuai kewenangan jenjang (FR-12)."
+            description="Rekap kontrak kerja & Surat Keputusan seluruh pegawai sesuai kewenangan jenjang."
         >
             <Head title="Kontrak & SK" />
 
@@ -533,7 +533,7 @@ export default function OperasionalKontrakSk({
                         <DialogTitle>Arsipkan Kontrak / SK?</DialogTitle>
                         <DialogDescription>
                             SK <strong>{archiving?.nomor_sk}</strong> milik{' '}
-                            <strong>{archiving?.pegawai_nama}</strong> akan diarsipkan tanpa dihapus permanen (FR-19).
+                            <strong>{archiving?.pegawai_nama}</strong> akan diarsipkan tanpa dihapus permanen.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

@@ -548,12 +548,16 @@ class RiwayatKepegawaianController extends Controller
     }
 
     // =========================================================================
-    // FR-17: Pengakhiran Hubungan Kerja (1:1 per pegawai)
+    // FR-17: Pengakhiran Hubungan Kerja (1:1 per pegawai — khusus SDM Yayasan & Admin)
     // =========================================================================
 
-    public function storePengakhiran(Request $request, Pegawai $pegawai): RedirectResponse
-    {
-        $this->authorize('update', $pegawai);
+    public function storePengakhiran(
+        Request $request,
+        Pegawai $pegawai,
+        EmployeeReferenceReader $referenceReader,
+        EmployeeMasterWriter $masterWriter
+    ): RedirectResponse {
+        $this->authorize('terminate', $pegawai);
         $this->ensureNotArchived($pegawai);
 
         if ($pegawai->pengakhiranKerja()->exists()) {
@@ -565,28 +569,246 @@ class RiwayatKepegawaianController extends Controller
         $validated = $request->validate([
             'jenis' => ['required', 'string', 'in:pensiun,meninggal,mengundurkan_diri,diberhentikan,lainnya'],
             'tanggal' => ['required', 'date'],
+            'nomor_sk' => ['nullable', 'string', 'max:100'],
             'keterangan' => ['nullable', 'string', 'max:500'],
+            'berkas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
         ], [
             'jenis.required' => 'Jenis pengakhiran kerja wajib dipilih.',
             'tanggal.required' => 'Tanggal pengakhiran kerja wajib diisi.',
+            'berkas.mimes' => 'Berkas pengakhiran harus berformat PDF, JPG, JPEG, atau PNG.',
+            'berkas.max' => 'Ukuran berkas pengakhiran maksimal 2 MB.',
         ]);
+
+        $namaAsli = null;
+        $lokasiBerkas = null;
+        if ($request->hasFile('berkas')) {
+            $file = $request->file('berkas');
+            $namaAsli = $file->getClientOriginalName();
+            $lokasiBerkas = $file->store("pengakhiran_kerja/{$pegawai->id}", 'local');
+        }
+
+        $tanggalEfektif = Carbon::parse($validated['tanggal'])->startOfDay();
+        $nomorSk = isset($validated['nomor_sk']) && trim((string) $validated['nomor_sk']) !== ''
+            ? trim((string) $validated['nomor_sk'])
+            : null;
 
         PengakhiranKerja::create([
             'pegawai_id' => $pegawai->id,
             'jenis' => $validated['jenis'],
             'tanggal' => $validated['tanggal'],
+            'nomor_sk' => $nomorSk,
             'keterangan' => $validated['keterangan'] ?? null,
+            'nama_berkas_asli' => $namaAsli,
+            'lokasi_berkas' => $lokasiBerkas,
             'dicatat_oleh' => $request->user()->id,
         ]);
+
+        // 1. Tutup seluruh Kontrak / SK aktif di HRIS agar tidak lagi memicu pengingat H-30.
+        $closedKontrakCount = 0;
+        $activeContracts = $pegawai->kontrakSk()
+            ->aktif()
+            ->where('status', 'aktif')
+            ->get();
+
+        foreach ($activeContracts as $kontrak) {
+            $updatePayload = ['status' => 'berakhir'];
+            if (
+                $kontrak->tanggal_mulai !== null
+                && $tanggalEfektif->gte($kontrak->tanggal_mulai->copy()->startOfDay())
+                && ($kontrak->tanggal_berakhir === null || $kontrak->tanggal_berakhir->copy()->startOfDay()->gt($tanggalEfektif))
+            ) {
+                $updatePayload['tanggal_berakhir'] = $tanggalEfektif->format('Y-m-d');
+            }
+            $kontrak->update($updatePayload);
+            $closedKontrakCount++;
+        }
+
+        // 2. Tutup seluruh Jabatan Struktural yang masih aktif agar tidak tampil sebagai pemegang aktif.
+        $closedJabatanCount = 0;
+        $activePositions = $pegawai->riwayatJabatan()
+            ->aktif()
+            ->where(function ($query) use ($tanggalEfektif): void {
+                $query->whereNull('tanggal_selesai')
+                    ->orWhereDate('tanggal_selesai', '>', $tanggalEfektif->format('Y-m-d'));
+            })
+            ->get();
+
+        foreach ($activePositions as $posisi) {
+            $closeDate = $posisi->tanggal_efektif !== null && $tanggalEfektif->lt($posisi->tanggal_efektif->copy()->startOfDay())
+                ? $posisi->tanggal_efektif->format('Y-m-d')
+                : $tanggalEfektif->format('Y-m-d');
+            $posisi->update(['tanggal_selesai' => $closeDate]);
+            $closedJabatanCount++;
+        }
+
+        // 3. Sinkronkan status is_aktif = false ke Master Data (MDM) tanpa menghapus data atau riwayat guru-mapel.
+        [$mdmSynced, $mdmWarning] = $this->syncActiveFlagToMdm(
+            pegawai: $pegawai,
+            isAktif: false,
+            referenceReader: $referenceReader,
+            masterWriter: $masterWriter,
+        );
+
+        $detailParts = [
+            "Jenis: {$validated['jenis']}",
+            "Tanggal: {$validated['tanggal']}",
+        ];
+        if ($nomorSk !== null) {
+            $detailParts[] = "SK: {$nomorSk}";
+        }
+        $detailParts[] = "Kontrak ditutup: {$closedKontrakCount}";
+        $detailParts[] = "Jabatan ditutup: {$closedJabatanCount}";
+        $detailParts[] = $mdmSynced
+            ? 'MDM: is_aktif=false tersinkron'
+            : ($mdmWarning !== null ? "MDM tertunda: {$mdmWarning}" : 'MDM: sudah nonaktif / tidak berubah');
 
         AuditLogService::record(
             $request->user(),
             'pegawai.pengakhiran_kerja',
             "Pegawai #{$pegawai->id} (MDM #{$pegawai->rujukan_master_id})",
-            "Jenis: {$validated['jenis']}, Tanggal: {$validated['tanggal']}"
+            implode(' | ', $detailParts)
         );
 
-        return back()->with('success', 'Pengakhiran hubungan kerja berhasil dicatat. Pegawai kini berstatus nonaktif dan tidak muncul sebagai kandidat promosi.');
+        $notes = [];
+        if ($closedKontrakCount > 0) {
+            $notes[] = "{$closedKontrakCount} kontrak/SK aktif ditutup.";
+        }
+        if ($closedJabatanCount > 0) {
+            $notes[] = "{$closedJabatanCount} jabatan struktural aktif ditutup.";
+        }
+        if ($mdmSynced) {
+            $notes[] = 'Status pegawai di Master Data (MDM) disinkronkan menjadi Nonaktif.';
+        } elseif ($mdmWarning !== null) {
+            $notes[] = "Sinkronisasi Nonaktif ke MDM tertunda ({$mdmWarning}).";
+        }
+
+        $suffix = $notes === [] ? '' : ' '.implode(' ', $notes);
+
+        return back()->with(
+            'success',
+            'Pengakhiran hubungan kerja berhasil dicatat. Pegawai kini berstatus nonaktif dan dikeluarkan dari kandidat promosi.'.$suffix
+        );
+    }
+
+    public function downloadPengakhiran(Pegawai $pegawai): StreamedResponse
+    {
+        $this->authorize('view', $pegawai);
+
+        $pengakhiran = $pegawai->pengakhiranKerja;
+        if (! $pengakhiran || ! $pengakhiran->lokasi_berkas || ! Storage::disk('local')->exists($pengakhiran->lokasi_berkas)) {
+            abort(404, 'Berkas pengakhiran kerja tidak ditemukan.');
+        }
+
+        return Storage::disk('local')->download(
+            $pengakhiran->lokasi_berkas,
+            $pengakhiran->nama_berkas_asli ?: 'berkas-pengakhiran.pdf'
+        );
+    }
+
+    public function cancelPengakhiran(
+        Request $request,
+        Pegawai $pegawai,
+        EmployeeReferenceReader $referenceReader,
+        EmployeeMasterWriter $masterWriter
+    ): RedirectResponse {
+        $this->authorize('terminate', $pegawai);
+        $this->ensureNotArchived($pegawai);
+
+        $pengakhiran = $pegawai->pengakhiranKerja;
+        if (! $pengakhiran) {
+            return back()->with('error', 'Pegawai ini tidak memiliki catatan pengakhiran kerja yang dapat dibatalkan.');
+        }
+
+        $validated = $request->validate([
+            'alasan' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'alasan.required' => 'Alasan pembatalan pengakhiran kerja wajib diisi.',
+            'alasan.min' => 'Alasan pembatalan minimal 5 karakter.',
+        ]);
+
+        $snapshotSummary = sprintf(
+            'Jenis sebelumnya: %s, Tanggal: %s%s',
+            $pengakhiran->jenis,
+            $pengakhiran->tanggal?->format('Y-m-d') ?? '-',
+            $pengakhiran->nomor_sk ? ", SK: {$pengakhiran->nomor_sk}" : ''
+        );
+
+        if ($pengakhiran->lokasi_berkas && Storage::disk('local')->exists($pengakhiran->lokasi_berkas)) {
+            Storage::disk('local')->delete($pengakhiran->lokasi_berkas);
+        }
+
+        $pengakhiran->delete();
+
+        [$mdmSynced, $mdmWarning] = $this->syncActiveFlagToMdm(
+            pegawai: $pegawai,
+            isAktif: true,
+            referenceReader: $referenceReader,
+            masterWriter: $masterWriter,
+        );
+
+        AuditLogService::record(
+            $request->user(),
+            'pegawai.pengakhiran_dibatalkan',
+            "Pegawai #{$pegawai->id} (MDM #{$pegawai->rujukan_master_id})",
+            "{$snapshotSummary} | Alasan: {$validated['alasan']} | ".($mdmSynced ? 'MDM: is_aktif=true tersinkron' : ($mdmWarning ? "MDM tertunda: {$mdmWarning}" : 'MDM: sudah aktif'))
+        );
+
+        $mdmMessage = $mdmSynced
+            ? ' Status pegawai di Master Data (MDM) dikembalikan menjadi Aktif.'
+            : ($mdmWarning !== null ? " Sinkronisasi Aktif ke MDM tertunda ({$mdmWarning})." : '');
+
+        return back()->with(
+            'success',
+            'Pengakhiran kerja berhasil dibatalkan dan pegawai kembali berstatus aktif.'.$mdmMessage.' Periksa kembali Kontrak/SK atau Jabatan Struktural jika perlu diaktifkan ulang.'
+        );
+    }
+
+    /**
+     * Menyelaraskan satu atribut saja (is_aktif) pada Master Data (MDM) tanpa mengubah identitas dasar
+     * dan tanpa menghapus riwayat guru-mapel yang bersifat historis per tahun ajaran.
+     *
+     * @return array{0: bool, 1: string|null} [synced, warning]
+     */
+    private function syncActiveFlagToMdm(
+        Pegawai $pegawai,
+        bool $isAktif,
+        EmployeeReferenceReader $referenceReader,
+        EmployeeMasterWriter $masterWriter
+    ): array {
+        try {
+            $currentMaster = $referenceReader->findEmployeeById($pegawai->rujukan_master_id);
+            if ($currentMaster === null || $currentMaster->isAktif === $isAktif) {
+                return [false, null];
+            }
+
+            $pegawai->loadMissing('jenjang');
+            $unitId = $currentMaster->unitId ?: ($pegawai->jenjang->mdm_unit_id ?? $pegawai->jenjang->id);
+
+            $masterWriter->updateEmployee($pegawai->rujukan_master_id, [
+                'kategori' => $currentMaster->kategori,
+                'nik' => $currentMaster->nik,
+                'nama' => $currentMaster->nama,
+                'jenis_kelamin' => $currentMaster->jenisKelamin ?: 'L',
+                'tempat_lahir' => $currentMaster->tempatLahir,
+                'tanggal_lahir' => $currentMaster->tanggalLahir,
+                'unit_id' => $unitId,
+                'role' => $currentMaster->role,
+                'roles' => $currentMaster->roles,
+                'status_kepegawaian' => $currentMaster->statusKepegawaian ?: $pegawai->status_kepegawaian,
+                'telepon' => $currentMaster->telepon,
+                'email' => $currentMaster->email,
+                'alamat' => $currentMaster->alamat,
+                'pendidikan_terakhir' => $pegawai->pendidikan_terakhir ?? $currentMaster->pendidikanTerakhir,
+                'tanggal_masuk' => $currentMaster->tanggalMasuk ?: ($pegawai->tanggal_mulai_kerja?->format('Y-m-d') ?? now()->format('Y-m-d')),
+                'is_aktif' => $isAktif,
+                'nip' => $currentMaster->nip,
+                'nuptk' => $currentMaster->nuptk,
+            ]);
+
+            return [true, null];
+        } catch (MdmApiException $exception) {
+            return [false, $exception->getMessage()];
+        }
     }
 
     // =========================================================================

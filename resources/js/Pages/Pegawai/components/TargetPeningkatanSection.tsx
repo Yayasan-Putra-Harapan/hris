@@ -105,7 +105,7 @@ export default function TargetPeningkatanSection({
                 <div>
                     <CardTitle className="flex items-center gap-2 text-base">
                         <Target className="h-4 w-4" />
-                        Target Peningkatan Kompetensi (FR-15)
+                        Target Peningkatan Kompetensi
                     </CardTitle>
                     <CardDescription>Rencana target peningkatan dan progres pencapaian pegawai.</CardDescription>
                 </div>

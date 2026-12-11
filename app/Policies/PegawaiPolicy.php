@@ -53,4 +53,14 @@ class PegawaiPolicy
     {
         return $user->aktif && $user->canArchive();
     }
+
+    /**
+     * Pencatatan dan pembatalan Pengakhiran Hubungan Kerja (FR-17)
+     * hanya diperbolehkan bagi SDM Yayasan dan Admin.
+     * SDM / Kepsek per Jenjang dan Pimpinan Yayasan hanya dapat melihat & mengunduh berkasnya.
+     */
+    public function terminate(User $user, Pegawai $pegawai): bool
+    {
+        return $user->aktif && $user->canArchive();
+    }
 }

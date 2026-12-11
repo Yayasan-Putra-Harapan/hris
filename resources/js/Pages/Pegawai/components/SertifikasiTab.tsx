@@ -98,7 +98,7 @@ export default function SertifikasiTab({ pegawaiId, items, canUpdate, canArchive
         <Card>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
-                    <CardTitle className="text-base">Sertifikasi Guru &amp; Pegawai (FR-16)</CardTitle>
+                    <CardTitle className="text-base">Sertifikasi Guru &amp; Pegawai</CardTitle>
                     <CardDescription>
                         Status berlaku dan kedaluwarsa dihitung otomatis dari tanggal masa berlaku.
                     </CardDescription>

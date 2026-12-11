@@ -122,7 +122,7 @@ export default function PelamarIndex({
     return (
         <AppLayout
             title="Data Pelamar & Penerimaan"
-            description="Kelola seleksi pelamar, perbarui status, dan jadikan pelamar diterima sebagai pegawai (FR-08 s.d. FR-10)."
+            description="Kelola seleksi pelamar, perbarui status, dan konversi pelamar diterima menjadi pegawai."
         >
             <Head title="Pelamar & Penerimaan" />
 
@@ -163,7 +163,7 @@ export default function PelamarIndex({
                                         <DialogHeader>
                                             <DialogTitle>Tambah Data Pelamar</DialogTitle>
                                             <DialogDescription>
-                                                Khusus Ketua SDM dan Pimpinan Yayasan (Matriks 4.2 PRD).
+                                                Khusus SDM Yayasan dan Admin.
                                             </DialogDescription>
                                         </DialogHeader>
 

@@ -206,7 +206,7 @@ export default function KontrakSkTab({ pegawaiId, currentStatus, items, canUpdat
         <Card>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
-                    <CardTitle className="text-base">Kontrak &amp; Surat Keputusan (FR-12)</CardTitle>
+                    <CardTitle className="text-base">Kontrak &amp; Surat Keputusan</CardTitle>
                     <CardDescription>
                         Status kepegawaian saat ini:{' '}
                         <strong className="capitalize text-foreground">{currentStatus}</strong>. Perubahan status
@@ -509,7 +509,7 @@ export default function KontrakSkTab({ pegawaiId, currentStatus, items, canUpdat
                     <DialogHeader>
                         <DialogTitle>Arsipkan Kontrak / SK?</DialogTitle>
                         <DialogDescription>
-                            SK <strong>{archiving?.nomor_sk}</strong> akan diarsipkan tanpa dihapus permanen (FR-19).
+                            SK <strong>{archiving?.nomor_sk}</strong> akan diarsipkan tanpa dihapus permanen.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

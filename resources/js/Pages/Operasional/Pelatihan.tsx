@@ -157,7 +157,7 @@ export default function OperasionalPelatihan({
     return (
         <AppLayout
             title="Pelatihan & Target Kompetensi"
-            description="Rekap riwayat pelatihan dan target peningkatan kompetensi seluruh pegawai (FR-15)."
+            description="Rekap riwayat pelatihan dan target peningkatan kompetensi seluruh pegawai."
         >
             <Head title="Pelatihan & Target" />
 

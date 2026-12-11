@@ -29,7 +29,7 @@ export default function RiwayatSawIndex({ perhitunganList, canRunSaw }: RiwayatS
     return (
         <AppLayout
             title="Riwayat Hasil Perhitungan SAW"
-            description="Setiap hasil tersimpan sebagai salinan tetap (snapshot) yang tidak berubah saat skema atau bobot diperbarui (FR-32, BR-07)."
+            description="Setiap hasil tersimpan sebagai salinan tetap (snapshot) yang tidak berubah saat skema atau bobot diperbarui."
         >
             <Head title="Riwayat Hasil SAW" />
 

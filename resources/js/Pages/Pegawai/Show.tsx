@@ -111,6 +111,7 @@ interface PegawaiShowProps {
         can_update: boolean;
         can_edit_biodata: boolean;
         can_archive: boolean;
+        can_terminate: boolean;
     };
 }
 
@@ -211,7 +212,7 @@ export default function PegawaiShow({
                                     <DialogTitle>Konfirmasi Pengarsipan Pegawai</DialogTitle>
                                     <DialogDescription>
                                         Data pegawai ini akan diarsipkan (tidak dihapus permanen) dan disembunyikan dari
-                                        daftar aktif sesuai FR-19.
+                                        daftar aktif tanpa menghapus riwayat secara permanen.
                                     </DialogDescription>
                                 </DialogHeader>
                                 <DialogFooter>
@@ -315,7 +316,7 @@ export default function PegawaiShow({
                         <Card>
                             <CardHeader>
                                 <div className="flex items-center justify-between gap-2">
-                                    <CardTitle className="text-base">Data Operasional HRIS (FR-11)</CardTitle>
+                                    <CardTitle className="text-base">Data Operasional HRIS</CardTitle>
                                     <Badge variant="outline">{pegawai.jenjang.kode}</Badge>
                                 </div>
                                 <CardDescription>Data operasional yang dikelola pada basis data HRIS.</CardDescription>
@@ -537,7 +538,7 @@ export default function PegawaiShow({
                     <PengakhiranTab
                         pegawaiId={pegawai.id}
                         pengakhiranKerja={pengakhiranKerja}
-                        canUpdate={abilities.can_update}
+                        canTerminate={abilities.can_terminate}
                     />
                 </TabsContent>
             </Tabs>

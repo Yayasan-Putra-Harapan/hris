@@ -139,7 +139,7 @@ export default function PenggunaAuditIndex({
     return (
         <AppLayout
             title="Pengguna & Audit Log"
-            description="Kelola akun internal (FR-04) dan pantau jejak tindakan penting pada sistem (FR-05, NFR-04). Khusus Ketua SDM & Pimpinan Yayasan."
+            description="Kelola akun internal dan pantau jejak tindakan penting pada sistem. Khusus Admin."
         >
             <Head title="Pengguna & Audit Log" />
 
@@ -155,7 +155,7 @@ export default function PenggunaAuditIndex({
                             <div>
                                 <CardTitle className="flex items-center gap-2 text-base">
                                     <ShieldCheck className="h-4 w-4" />
-                                    Daftar Akun Internal (FR-04)
+                                    Daftar Akun Internal
                                 </CardTitle>
                                 <CardDescription>
                                     Hanya untuk Kepala Sekolah, Ketua SDM, dan Pimpinan Yayasan. Guru dan pegawai aktif
@@ -225,7 +225,7 @@ export default function PenggunaAuditIndex({
                 <TabsContent value="audit">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Audit Log Tindakan Penting (FR-05)</CardTitle>
+                            <CardTitle className="text-base">Audit Log Tindakan Penting</CardTitle>
                             <CardDescription>
                                 Mencatat pelaku, aksi, objek, detail, dan waktu untuk perubahan data, bobot, akun, dan
                                 perhitungan SAW.

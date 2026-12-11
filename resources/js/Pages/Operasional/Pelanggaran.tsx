@@ -115,7 +115,7 @@ export default function OperasionalPelanggaran({
     return (
         <AppLayout
             title="Riwayat Pelanggaran & Hukuman"
-            description="Rekap pencatatan pelanggaran disiplin dan sanksi seluruh pegawai sesuai jenjang (FR-14)."
+            description="Rekap pencatatan pelanggaran disiplin dan sanksi seluruh pegawai sesuai jenjang."
         >
             <Head title="Pelanggaran" />
 

@@ -98,7 +98,7 @@ export default function PelanggaranTab({ pegawaiId, items, canUpdate, canArchive
         <Card>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
-                    <CardTitle className="text-base">Riwayat Pelanggaran &amp; Hukuman (FR-14)</CardTitle>
+                    <CardTitle className="text-base">Riwayat Pelanggaran &amp; Hukuman</CardTitle>
                     <CardDescription>
                         Menjadi sumber data kriteria cost &ldquo;Riwayat Pelanggaran&rdquo; pada rekomendasi SAW.
                     </CardDescription>

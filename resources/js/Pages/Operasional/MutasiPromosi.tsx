@@ -131,7 +131,7 @@ export default function OperasionalMutasiPromosi({
     return (
         <AppLayout
             title="Mutasi & Promosi Jabatan"
-            description="Rekap riwayat promosi, mutasi, rotasi, dan pengangkatan jabatan lintas pegawai (FR-13)."
+            description="Rekap riwayat promosi, mutasi, rotasi, dan pengangkatan jabatan lintas pegawai."
         >
             <Head title="Mutasi & Promosi" />
 

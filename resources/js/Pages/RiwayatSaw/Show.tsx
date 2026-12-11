@@ -208,11 +208,11 @@ export default function RiwayatSawShow({
             {/* Ringkasan Metadata & Bobot Snapshot */}
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Informasi &amp; Bobot Tersimpan (Salinan Tetap — FR-31, BR-07)</CardTitle>
+                    <CardTitle className="text-base">Informasi &amp; Bobot Tersimpan (Salinan Tetap)</CardTitle>
                     <CardDescription>
                         Dijalankan oleh <strong>{perhitungan.pelaksana}</strong> pada{' '}
                         <span className="font-mono">{perhitungan.waktu}</span>. Nilai Vi hanya dibandingkan dalam satu
-                        perhitungan ini (BR-05).
+                        perhitungan ini.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -240,7 +240,7 @@ export default function RiwayatSawShow({
                     </CardTitle>
                     <CardDescription>
                         Kandidat dengan nilai Vi sama mendapat peringkat yang sama dan peringkat berikutnya melompat
-                        mengikuti fungsi RANK pada Microsoft Excel (BR-03, BR-04).
+                        mengikuti fungsi RANK pada Microsoft Excel.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -291,7 +291,7 @@ export default function RiwayatSawShow({
             {/* 2. Matriks Keputusan (x_ij) */}
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Matriks Keputusan (x_ij — FR-30)</CardTitle>
+                    <CardTitle className="text-base">Matriks Keputusan (x_ij)</CardTitle>
                     <CardDescription>
                         Nilai rating kandidat berdasarkan tingkat sub-kriteria saat perhitungan dijalankan.
                     </CardDescription>
@@ -340,7 +340,7 @@ export default function RiwayatSawShow({
             {/* 3. Matriks Ternormalisasi (r_ij) */}
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Matriks Ternormalisasi (r_ij — FR-30)</CardTitle>
+                    <CardTitle className="text-base">Matriks Ternormalisasi (r_ij)</CardTitle>
                     <CardDescription>
                         Benefit: x_ij / max(x_ij); Cost: min(x_ij) / x_ij — dihitung dari kandidat dalam perhitungan
                         ini dengan presisi penuh.

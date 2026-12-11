@@ -164,6 +164,15 @@ class GuruMapelController extends Controller
                 return back()->with('error', "{$guru->nama} bukan berstatus guru pada Master Data sehingga tidak dapat di-plot sebagai guru pengampu.");
             }
 
+            $isTerminatedInHris = \App\Models\Pegawai::query()
+                ->where('rujukan_master_id', $guruId)
+                ->whereHas('pengakhiranKerja')
+                ->exists();
+
+            if (! $guru->isAktif || $isTerminatedInHris) {
+                return back()->with('error', "{$guru->nama} berstatus nonaktif / telah mengakhiri hubungan kerja sehingga tidak dapat ditambahkan plotting mengajar baru (riwayat sebelumnya tetap tersimpan).");
+            }
+
             $kelas = $guruMapelGateway->allKelas()->firstWhere('id', $kelasId);
             $mapel = $guruMapelGateway->allMataPelajaran()->firstWhere('id', $mapelId);
 

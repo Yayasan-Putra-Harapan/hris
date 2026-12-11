@@ -115,7 +115,7 @@ export default function OperasionalSertifikasi({
     return (
         <AppLayout
             title="Sertifikasi Guru & Pegawai"
-            description="Rekap sertifikat pendidik dan sertifikasi profesi seluruh pegawai sesuai jenjang (FR-16)."
+            description="Rekap sertifikat pendidik dan sertifikasi profesi seluruh pegawai sesuai jenjang."
         >
             <Head title="Sertifikasi" />
 

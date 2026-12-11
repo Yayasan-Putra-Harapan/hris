@@ -295,7 +295,7 @@ export default function SkemaShow({
             {/* 1. Pemilihan Kriteria dari Katalog 6 Kriteria Tertutup */}
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">1. Pilih Kriteria dari Katalog Bawaan (FR-20, FR-21, FR-23)</CardTitle>
+                    <CardTitle className="text-base">1. Pilih Kriteria dari Katalog Bawaan</CardTitle>
                     <CardDescription>
                         Pilih minimal 2 kriteria. Setiap kali daftar kriteria berubah, bobot otomatis diatur sama rata
                         (Equal Weighting = 1/n).
@@ -416,7 +416,7 @@ export default function SkemaShow({
                 <Card>
                     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                         <div>
-                            <CardTitle className="text-base">3. Pengaturan Bobot Kriteria (FR-23, FR-24, FR-25)</CardTitle>
+                            <CardTitle className="text-base">3. Pengaturan Bobot Kriteria</CardTitle>
                             <CardDescription>
                                 Bobot awal otomatis Equal Weighting (1/n). Bobot manual harus non-negatif dan berjumlah
                                 tepat 100%.
@@ -487,7 +487,7 @@ export default function SkemaShow({
             {skema && skema.kriteria.length >= 2 && (
                 <div className="space-y-4">
                     <div>
-                        <h2 className="text-lg font-semibold">4. Susunan Sub-Kriteria Dinamis (FR-22)</h2>
+                        <h2 className="text-lg font-semibold">4. Susunan Sub-Kriteria Dinamis</h2>
                         <p className="text-sm text-muted-foreground">
                             Urutkan tingkat dari <strong>terbaik (t = 1)</strong> ke terburuk. Jumlah tingkat bebas dan
                             boleh berbeda antarkriteria. Nilai x_ij dipetakan otomatis ke skala seragam{' '}
@@ -656,14 +656,13 @@ export default function SkemaShow({
                 </div>
             )}
 
-            {/* 4. Riwayat Perubahan Bobot (FR-25) */}
+            {/* 5. Riwayat Perubahan Bobot */}
             {riwayatBobot.length > 0 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Riwayat Perubahan Bobot (FR-25)</CardTitle>
+                        <CardTitle className="text-base">Riwayat Perubahan Bobot</CardTitle>
                         <CardDescription>
-                            Perubahan bobot hanya berlaku untuk perhitungan berikutnya dan tidak mengubah hasil lama
-                            (BR-07).
+                            Perubahan bobot hanya berlaku untuk perhitungan berikutnya dan tidak mengubah hasil lama.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>

@@ -186,7 +186,7 @@ export default function ReferensiIndex({
     return (
         <AppLayout
             title="Sinkronisasi MDM & Referensi"
-            description="Referensi jenjang & jabatan struktural (FR-06) serta pemantauan dan penautan data Guru & Karyawan dari Master Data (FR-07)."
+            description="Referensi jenjang & jabatan struktural serta pemantauan dan penautan data Guru & Karyawan dari Master Data."
         >
             <Head title="Sinkronisasi MDM & Referensi" />
 

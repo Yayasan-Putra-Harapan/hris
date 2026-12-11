@@ -13,7 +13,10 @@ class PengakhiranKerja extends Model
         'pegawai_id',
         'jenis',
         'tanggal',
+        'nomor_sk',
         'keterangan',
+        'nama_berkas_asli',
+        'lokasi_berkas',
         'dicatat_oleh',
     ];
 

@@ -112,13 +112,13 @@ export default function PelatihanTab({
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle className="text-base">Riwayat Pelatihan (FR-15)</CardTitle>
+                        <CardTitle className="text-base">Riwayat Pelatihan</CardTitle>
                         <Badge variant="secondary">
                             {jumlahSelesai} Pelatihan Selesai · {totalJam} Jam
                         </Badge>
                     </div>
                     <CardDescription>
-                        Jumlah pelatihan selesai dihitung otomatis untuk penilaian SAW. *(Target peningkatan disiapkan pada Siklus 4).*
+                        Jumlah pelatihan selesai dihitung otomatis untuk evaluasi kompetensi dan rekomendasi promosi.
                     </CardDescription>
                 </div>
                 {canUpdate && (

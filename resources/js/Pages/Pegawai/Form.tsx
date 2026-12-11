@@ -94,7 +94,7 @@ export default function PegawaiForm({
     return (
         <AppLayout
             title={isEdit ? 'Ubah Data Operasional Pegawai' : 'Tambah Pegawai Operasional'}
-            description="Identitas dasar tetap dikelola Master Data; formulir ini hanya menyimpan data operasional HRIS (FR-11)."
+            description="Identitas dasar tetap dikelola Master Data; formulir ini hanya menyimpan data operasional HRIS."
         >
             <Head title={isEdit ? 'Ubah Pegawai' : 'Tambah Pegawai'} />
 

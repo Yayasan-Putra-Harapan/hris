@@ -581,7 +581,10 @@ class OperasionalSdmController extends Controller
                     'jenjang_kode' => $p->jenjang->kode,
                     'jenis' => $item->jenis,
                     'tanggal' => $item->tanggal?->format('Y-m-d'),
+                    'nomor_sk' => $item->nomor_sk,
                     'keterangan' => $item->keterangan,
+                    'nama_berkas_asli' => $item->nama_berkas_asli,
+                    'has_berkas' => $item->lokasi_berkas !== null,
                     'pencatat' => $item->pencatat?->name ?? 'Sistem',
                 ];
             })
@@ -589,7 +592,7 @@ class OperasionalSdmController extends Controller
                 if ($search === '') {
                     return true;
                 }
-                $haystack = strtolower(implode(' ', [$row['pegawai_nama'], $row['jenis'], (string) $row['keterangan']]));
+                $haystack = strtolower(implode(' ', [$row['pegawai_nama'], $row['jenis'], (string) $row['nomor_sk'], (string) $row['keterangan']]));
 
                 return str_contains($haystack, strtolower($search));
             })
@@ -608,7 +611,8 @@ class OperasionalSdmController extends Controller
             ],
             'mdmError' => $mdmError,
             'abilities' => [
-                'can_create' => $user->can('create', Pegawai::class),
+                'can_create' => $user->canArchive(),
+                'can_cancel' => $user->canArchive(),
             ],
         ]);
     }

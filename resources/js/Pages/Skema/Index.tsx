@@ -39,13 +39,13 @@ export default function SkemaIndex({ jabatanList, katalogKriteria }: SkemaIndexP
     return (
         <AppLayout
             title="Skema Jabatan & Katalog Kriteria SAW"
-            description="Pilih kriteria dari katalog bawaan, susun tingkat sub-kriteria dinamis, dan atur bobot sesuai kewenangan (FR-20 s.d. FR-25)."
+            description="Pilih kriteria dari katalog bawaan, susun tingkat sub-kriteria dinamis, dan atur bobot sesuai kewenangan."
         >
             <Head title="Skema Jabatan SAW" />
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Katalog Kriteria Bawaan HRIS (Tertutup — FR-20)</CardTitle>
+                    <CardTitle className="text-base">Katalog Kriteria Bawaan HRIS</CardTitle>
                     <CardDescription>
                         Kriteria penilaian hanya berasal dari 6 katalog berikut yang datanya bersumber dari HRIS.
                         Penambahan kriteria bebas di luar katalog tidak diperbolehkan.
@@ -76,7 +76,7 @@ export default function SkemaIndex({ jabatanList, katalogKriteria }: SkemaIndexP
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Daftar Skema per Jabatan &amp; Jenjang (FR-21)</CardTitle>
+                    <CardTitle className="text-base">Daftar Skema per Jabatan &amp; Jenjang</CardTitle>
                     <CardDescription>
                         Ketua SDM mengatur skema jabatan Kepala Sekolah; Kepala Sekolah mengatur skema jabatan
                         struktural pada jenjangnya; Pimpinan Yayasan melihat seluruh skema.

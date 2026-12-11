@@ -141,7 +141,7 @@ export default function RiwayatJabatanTab({
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle className="text-base">Riwayat Mutasi &amp; Promosi Jabatan (FR-13)</CardTitle>
+                        <CardTitle className="text-base">Riwayat Mutasi &amp; Promosi Jabatan</CardTitle>
                         <Badge variant="secondary">Akumulasi Masa Menjabat: {masaMenjabatLabel}</Badge>
                     </div>
                     <CardDescription>

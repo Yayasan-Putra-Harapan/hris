@@ -456,4 +456,106 @@ class RiwayatKepegawaianTest extends TestCase
                 ->where('pegawaiList.0.jabatan_aktif.0.nama', 'Koordinator Tahfidz & Al-Quran SD')
             );
     }
+
+    public function test_pengakhiran_kerja_auto_closes_contracts_positions_syncs_mdm_and_supports_reactivation_by_sdm_or_admin_only(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::query()->where('email', 'admin@putraharapan.id')->firstOrFail();
+        $ketuaSdm = User::query()->where('email', 'sdm@putraharapan.id')->firstOrFail();
+        $pimpinan = User::query()->where('email', 'pimpinan@putraharapan.id')->firstOrFail();
+        $kepsekSd = User::query()->where('email', 'kepsek.sd@putraharapan.id')->firstOrFail();
+
+        $pegawaiSd = Pegawai::query()->where('rujukan_master_id', 1001)->firstOrFail();
+        $jabatanSd = Jabatan::query()->where('jenjang_id', $pegawaiSd->jenjang_id)->firstOrFail();
+
+        $kontrakAktif = KontrakSk::create([
+            'pegawai_id' => $pegawaiSd->id,
+            'nomor_sk' => 'PKWT/SD/2026/01',
+            'jenis' => 'Kontrak Kerja (PKWT)',
+            'tanggal_mulai' => '2026-01-01',
+            'tanggal_berakhir' => '2026-12-31',
+            'status' => 'aktif',
+        ]);
+
+        $jabatanAktif = RiwayatJabatan::create([
+            'pegawai_id' => $pegawaiSd->id,
+            'jabatan_baru_id' => $jabatanSd->id,
+            'jenis_perubahan' => 'pengangkatan',
+            'tanggal_efektif' => '2026-01-01',
+            'tanggal_selesai' => null,
+        ]);
+
+        // Kepala Sekolah (meski di jenjangnya sendiri) & Pimpinan Yayasan dilarang mencatat pengakhiran (403)
+        $this->actingAs($kepsekSd)
+            ->post("/pegawai/{$pegawaiSd->id}/pengakhiran", [
+                'jenis' => 'mengundurkan_diri',
+                'tanggal' => '2026-09-15',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($pimpinan)
+            ->post("/pegawai/{$pegawaiSd->id}/pengakhiran", [
+                'jenis' => 'mengundurkan_diri',
+                'tanggal' => '2026-09-15',
+            ])
+            ->assertForbidden();
+
+        // SDM Yayasan mencatat pengakhiran beserta nomor SK & berkas PDF
+        $this->actingAs($ketuaSdm)
+            ->post("/pegawai/{$pegawaiSd->id}/pengakhiran", [
+                'jenis' => 'mengundurkan_diri',
+                'tanggal' => '2026-09-15',
+                'nomor_sk' => '099/YPH/SK-PHK/IX/2026',
+                'keterangan' => 'Mengundurkan diri atas permintaan sendiri.',
+                'berkas' => UploadedFile::fake()->create('sk-pengakhiran.pdf', 120, 'application/pdf'),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $pegawaiSd->refresh();
+        $pengakhiran = $pegawaiSd->pengakhiranKerja;
+        $this->assertNotNull($pengakhiran);
+        $this->assertSame('099/YPH/SK-PHK/IX/2026', $pengakhiran->nomor_sk);
+        $this->assertNotNull($pengakhiran->lokasi_berkas);
+        Storage::disk('local')->assertExists($pengakhiran->lokasi_berkas);
+
+        // Kontrak aktif & jabatan aktif otomatis ditutup
+        $this->assertSame('berakhir', $kontrakAktif->fresh()->status);
+        $this->assertSame('2026-09-15', $kontrakAktif->fresh()->tanggal_berakhir?->format('Y-m-d'));
+        $this->assertSame('2026-09-15', $jabatanAktif->fresh()->tanggal_selesai?->format('Y-m-d'));
+
+        // MDM mock tersinkron is_aktif = false tanpa menghapus data
+        $masterAfterTerminate = \Illuminate\Support\Facades\DB::table('referensi_pegawai_mock')
+            ->where('id', $pegawaiSd->rujukan_master_id)
+            ->first();
+        $this->assertNotNull($masterAfterTerminate);
+        $this->assertFalse((bool) $masterAfterTerminate->is_aktif);
+
+        // Kepala Sekolah jenjangnya tetap boleh mengunduh berkas pengakhiran, tapi dilarang membatalkan
+        $this->actingAs($kepsekSd)
+            ->get("/pegawai/{$pegawaiSd->id}/pengakhiran/berkas")
+            ->assertOk();
+
+        $this->actingAs($kepsekSd)
+            ->delete("/pegawai/{$pegawaiSd->id}/pengakhiran", ['alasan' => 'Tidak berwenang membatalkan'])
+            ->assertForbidden();
+
+        // Admin membatalkan pengakhiran -> pegawai aktif lagi & MDM kembali is_aktif = true
+        $this->actingAs($admin)
+            ->delete("/pegawai/{$pegawaiSd->id}/pengakhiran", [
+                'alasan' => 'Pengunduran diri dibatalkan sesuai keputusan Yayasan.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertFalse($pegawaiSd->fresh()->isNonaktif());
+        $masterAfterReactivate = \Illuminate\Support\Facades\DB::table('referensi_pegawai_mock')
+            ->where('id', $pegawaiSd->rujukan_master_id)
+            ->first();
+        $this->assertTrue((bool) $masterAfterReactivate->is_aktif);
+        $this->assertDatabaseHas('audit_log', [
+            'aksi' => 'pegawai.pengakhiran_dibatalkan',
+        ]);
+    }
 }

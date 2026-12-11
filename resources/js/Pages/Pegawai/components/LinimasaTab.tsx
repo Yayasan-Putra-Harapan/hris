@@ -54,7 +54,7 @@ export default function LinimasaTab({ events }: LinimasaTabProps) {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                     <Clock className="h-4 w-4" />
-                    Linimasa Riwayat Pegawai (FR-18)
+                    Linimasa Riwayat Pegawai
                 </CardTitle>
                 <CardDescription>
                     Gabungan kronologis seluruh peristiwa kepegawaian dengan pencarian dan penyaringan kategori.
